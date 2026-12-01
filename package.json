@@ -1,0 +1,12 @@
+{
+  "name": "claude-workspace-ui",
+  "version": "1.6.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node preview/server.mjs",
+    "preview": "node preview/server.mjs",
+    "check": "node --check public/app.js && node --check public/chat.js && node --check public/markdown.js && node --check public/export-job.js && node --check public/settings.js && node --check public/files.js && node --check public/turn-rail.js && node --check preview/mock.js && node --check preview/mock-chat.js && node --check preview/server.mjs"
+  }
+}

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1f1e1d">
+  <title>Claude Workspace</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/xterm.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/workspace.css">
+  <link rel="stylesheet" href="/chat.css">
+  <link rel="stylesheet" href="/settings.css">
+  <link rel="stylesheet" href="/files.css">
+  <script defer src="/vendor/xterm.js"></script>
+  <script defer src="/vendor/addon-fit.js"></script>
+  <script defer src="/vendor/addon-web-links.js"></script>
+  <script defer src="/markdown.js"></script>
+  <script defer src="/chat.js"></script>
+  <script defer src="/turn-rail.js"></script>
+  <script defer src="/settings.js"></script>
+  <script defer src="/files.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5M13 15h3.5"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4.5v4.1h4.1M12 8v4.3l2.8 1.7"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.8c0 4-3.6 7.2-8 7.2-1.2 0-2.3-.2-3.3-.6L4.5 19.5l1.1-3.4A6.8 6.8 0 0 1 4 11.8C4 7.8 7.6 4.6 12 4.6s8 3.2 8 7.2z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.7l2 2.2h7.3a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.7l2 2.2h7.3a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 10.5v5.5M9.25 13.25h5.5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h6.5l5 5V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M13.5 3.5v5h5"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M7 3.5h6.5l5 5V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M13.5 3.5v5h5M12 11.5v6M9 14.5h6"/></symbol>
+    <symbol id="i-link-file" viewBox="0 0 24 24"><path d="M9 7.5H6.5a3.5 3.5 0 0 0 0 7H9M15 7.5h2.5a3.5 3.5 0 0 1 0 7H15M8.5 11h7"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.6M12 16.9h.01"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3l2.2 2.1"/><path d="M19.5 4.5v4.3h-4.3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4.5M7.5 9 12 4.5 16.5 9M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.5V15M7.5 10.5 12 15l4.5-4.5M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M9 14 4.5 9.5 9 5"/><path d="M4.5 9.5h9a6 6 0 0 1 6 6v3"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9.5 20H6.5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3"/><path d="m15.5 16.5 4.5-4.5-4.5-4.5M20 12H9.5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M15 5.5 18.5 9 9 18.5H5.5V15z"/><path d="m13 7.5 3.5 3.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6.5" cy="7" r="2.5"/><circle cx="6.5" cy="17" r="2.5"/><path d="M8.6 8.4 19.5 18M8.6 15.6 19.5 6"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5.5" y="5" width="13" height="15.5" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 15h4"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><rect x="9.25" y="9.25" width="5.5" height="5.5" rx="1"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M8 14h8"/></symbol>
+    <symbol id="i-compose" viewBox="0 0 24 24"><path d="M4.5 6.5h15M4.5 11h15M4.5 15.5h8"/><path d="m15.5 19 4-4"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5.5M6.5 11 12 5.5l5.5 5.5"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h13.5M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M8 16 16 8M9.5 8H16v6.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l.8 11.6A1.5 1.5 0 0 0 8.8 20h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v5.2l-5.3 9A2 2 0 0 0 6.9 20.5h10.2a2 2 0 0 0 1.7-2.8l-5.3-9V3.5M7.6 14.5h8.8"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></symbol>
+    <symbol id="i-slash" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m14.5 7.5-5 9"/></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11.5-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.8-7 9-4.1-1.2-7-4.7-7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3.5 7.5 4.2v8.6L12 20.5l-7.5-4.2V7.7z"/><path d="m4.5 7.7 7.5 4.3 7.5-4.3M12 12v8.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9"/></symbol>
+    <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L13 18a2.1 2.1 0 0 1-3-3l6.7-6.7a4 4 0 0 0-2-2z"/><path d="m4 20 5-5"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-1.5 5.4A3 3 0 0 0 7 18a2.5 2.5 0 0 0 5 .5V5.5a1.9 1.9 0 0 0-3-1zM15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 1.5 5.4A3 3 0 0 1 17 18a2.5 2.5 0 0 1-5 .5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5A2 2 0 0 1 7 3.5h12v14H7a2 2 0 0 0-2 2z"/><path d="M5 19.5a2 2 0 0 0 2 1h12v-3"/></symbol>
+    <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M9.5 4.5a2 2 0 0 1 4 0v1.5H17a1 1 0 0 1 1 1v3.5h1.5a2 2 0 0 1 0 4H18V18a1 1 0 0 1-1 1h-3.5v-1.5a2 2 0 0 0-4 0V19H6a1 1 0 0 1-1-1v-3.5h1.5a2 2 0 0 0 0-4H5V7a1 1 0 0 1 1-1h3.5z"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="6" rx="1.8"/><rect x="4" y="13.5" width="16" height="6" rx="1.8"/><path d="M8 7.5h.01M8 16.5h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9.5 7h10M9.5 12h10M9.5 17h10M5 7h.01M5 12h.01M5 17h.01"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 4.5V8M9 13h.01M15 13h.01M2.5 13v2M21.5 13v2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="m20.5 16-5-5-9 8.5"/></symbol>
+    <symbol id="i-message-plus" viewBox="0 0 24 24"><path d="M20 11.8c0 4-3.6 7.2-8 7.2-1.2 0-2.3-.2-3.3-.6L4.5 19.5l1.1-3.4A6.8 6.8 0 0 1 4 11.8C4 7.8 7.6 4.6 12 4.6s8 3.2 8 7.2z"/><path d="M12 9v6M9 12h6"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 16.5a8 8 0 1 1 15 0"/><path d="m12 13 3.5-4"/><circle cx="12" cy="13" r="1.3"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.6"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M10 6.5 4.5 12l5.5 5.5M4.5 12h15"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  </svg>
+
+  <div id="login" class="login-screen">
+    <main class="login-card">
+      <div class="login-brand"><img class="brand-mark large" src="/mark.svg" alt=""><span class="eyebrow">Claude Workspace</span></div>
+      <h1>从这里，继续工作。</h1>
+      <p class="login-intro">会话、终端与项目文件，在一个工作台里。<br>连接你自己的服务器，继续熟悉的 Claude Code。</p>
+      <div class="login-panel">
+        <form id="login-form">
+          <label for="account-name">网页账号</label>
+          <input id="account-name" name="username" autocomplete="username" required placeholder="输入你的账号" value="" maxlength="32">
+          <label for="access-key">工作区访问密钥</label>
+          <input id="access-key" type="password" autocomplete="current-password" required placeholder="粘贴访问密钥" autofocus>
+          <button class="primary wide" type="submit" id="login-submit">进入工作区 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+          <p id="login-error" class="form-error" role="alert"></p>
+        </form>
+        <details class="key-help"><summary><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>第一次连接？获取访问密钥</summary>
+          <p>请通过可信渠道联系部署管理员获取与你账号对应的访问密钥。</p>
+        </details>
+      </div>
+      <div class="login-footer"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> 请仅通过部署者提供的安全入口访问</div>
+    </main>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar" id="sidebar" aria-label="侧栏">
+      <div class="sidebar-top">
+        <a class="brand" href="/" aria-label="Claude Workspace 首页"><img class="brand-mark" src="/mark.svg" alt=""><div>Claude <span>Workspace</span></div></a>
+        <button class="icon-button collapse-button" id="collapse-sidebar" type="button" title="收起侧栏" aria-label="收起侧栏" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#i-sidebar"/></svg></button>
+      </div>
+      <div class="session-controls">
+        <button class="new-session-button" id="new-session" title="新建对话"><span class="new-glyph"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="label">新建对话</span></button>
+        <div class="quick-actions"><button id="new-shell" title="打开 Shell 终端"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg><span>终端</span></button><button id="resume-claude" title="恢复 Claude 历史对话"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg><span>恢复历史</span></button></div>
+      </div>
+      <nav class="activity-rail" aria-label="工作台工具">
+        <button class="rail-button selected" data-sidebar-view="sessions" title="会话" aria-label="会话" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span>会话</span></button>
+        <button class="rail-button" data-sidebar-view="files" title="项目文件" aria-label="项目文件" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span>项目文件</span></button>
+        <button class="rail-button hidden" id="open-login-browser" title="远程登录浏览器" aria-label="远程登录浏览器"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span>远程浏览器</span><svg class="icon trailing" aria-hidden="true"><use href="#i-external"/></svg></button>
+        <button class="rail-button rail-only" id="rail-help" title="操作帮助" aria-label="操作帮助"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span>帮助</span></button>
+      </nav>
+      <section class="sessions-section" aria-label="会话">
+        <div class="section-heading"><span>最近活动</span><span id="session-count">0</span><button class="icon-button" id="refresh-sessions" title="刷新会话" aria-label="刷新会话"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button></div>
+        <div class="session-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="session-filter" type="search" placeholder="搜索会话或项目…" aria-label="搜索会话或项目"></div>
+        <div class="session-filters" aria-label="会话类型"><button data-session-filter="all" class="selected" aria-pressed="true">全部</button><button data-session-filter="chat" aria-pressed="false">对话</button><button data-session-filter="terminal" aria-pressed="false">终端</button><button data-session-filter="archived" aria-pressed="false" title="已归档的对话">已归档 <span id="archived-count" class="filter-count"></span></button></div>
+        <div id="session-list" class="session-list"></div>
+      </section>
+      <section class="files-section" aria-label="项目文件">
+        <div class="file-export-tools"><button class="secondary small" id="open-file-export"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>按路径导出文件</button><button class="secondary small" id="open-exports" title="已导出文件">已导出 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></button></div>
+        <div class="section-heading"><span>项目文件</span><div class="file-actions"><button class="icon-button" id="new-file" title="新建文件" aria-label="新建文件"><svg class="icon" aria-hidden="true"><use href="#i-file-plus"/></svg></button><button class="icon-button" id="new-folder" title="新建文件夹" aria-label="新建文件夹"><svg class="icon" aria-hidden="true"><use href="#i-folder-plus"/></svg></button><button class="icon-button" id="upload-button" title="上传文件" aria-label="上传文件"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></button><button class="icon-button" id="refresh-files" title="刷新文件" aria-label="刷新文件"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button><button class="icon-button" id="open-trash" title="回收站" aria-label="回收站"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button></div></div>
+        <div class="file-path"><button id="parent-directory" title="上一级" aria-label="上一级"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button><button id="home-directory" title="返回项目根目录">workspace</button><span id="directory-path"></span></div>
+        <div class="session-search file-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="file-filter" class="file-filter" placeholder="筛选当前文件夹…" aria-label="筛选当前文件夹"></div>
+        <div id="file-list" class="file-list"></div>
+        <input type="file" id="file-upload" multiple hidden>
+      </section>
+      <div class="sidebar-footer">
+        <button class="server-card" type="button" id="open-settings" title="设置" aria-label="打开设置"><span class="avatar" id="account-avatar" aria-hidden="true">?</span><div><strong id="current-account">—</strong><small><span class="dot muted" id="network-dot"></span><span id="network-label">本地演示</span></small></div></button>
+        <button class="usage-button" type="button" id="usage-button" title="查看用量" aria-label="查看用量"><svg class="usage-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="usage-ring-track" cx="18" cy="18" r="15"/><circle class="usage-ring-value" id="usage-ring-value" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="0 100"/></svg><span id="usage-percent">—</span></button>
+        <button class="icon-button" id="help-button" title="使用帮助" aria-label="使用帮助"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></button>
+        <button class="icon-button" id="logout" title="退出工作区" aria-label="退出工作区"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg></button>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button mobile-menu" id="toggle-sidebar" aria-label="展开侧栏"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+          <div class="breadcrumb"><span>工作区</span><span>/</span><strong id="active-title">开始工作</strong></div>
+        </div>
+        <div class="topbar-right"><span id="connection-status" class="connection-status"><span class="dot muted"></span>就绪</span><button class="quiet-button" id="export-file-shortcut" title="导出容器文件" aria-label="导出文件"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>导出文件</span></button><button class="quiet-button" id="open-command-palette" title="快速操作 (Ctrl Shift P)" aria-label="快速操作"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>快速操作</span><kbd>Ctrl ⇧ P</kbd></button><button class="quiet-button" id="help-shortcut" title="快捷键" aria-label="快捷键"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg><span>快捷键</span></button></div>
+      </header>
+      <div class="session-tabstrip"><div id="session-tabs" role="tablist" aria-label="工作会话"></div><button id="new-tab-session" class="icon-button" aria-label="新建会话" title="新建会话"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button><span class="workspace-location" id="workspace-location">/workspace</span></div>
+      <div class="offline-banner"><svg class="icon offline-symbol" aria-hidden="true"><use href="#i-info"/></svg><span>尚未配置网络代理出口。终端与文件操作可用，Claude 登录和对话需要联网。</span><button id="dismiss-offline" class="icon-button" aria-label="收起网络提示"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <section class="work-area">
+        <div class="terminal-panel" id="terminal-panel">
+          <div class="terminal-toolbar hidden" id="terminal-toolbar">
+            <div class="terminal-label"><button class="secondary small hidden" id="terminal-back-chat" type="button" title="回到这段对话（网页只读，可收回）"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>返回对话</button><span class="kind-badge"><svg class="icon kind-claude" aria-hidden="true"><use href="#i-spark"/></svg><svg class="icon kind-shell" aria-hidden="true"><use href="#i-terminal"/></svg><span id="terminal-kind">CLAUDE CODE</span></span><button class="icon-button" id="rename-session" title="重命名会话" aria-label="重命名会话"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg></button></div>
+            <div class="terminal-actions"><button id="font-smaller" title="减小字号" aria-label="减小字号">A−</button><button id="font-larger" title="增大字号" aria-label="增大字号">A+</button><span class="toolbar-divider"></span><button id="toggle-compose" aria-expanded="false" title="多行输入" aria-label="多行输入"><svg class="icon" aria-hidden="true"><use href="#i-compose"/></svg><span>多行输入</span></button><button id="control-keys-button" title="发送控制键" aria-label="控制键"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg><span>控制键</span></button><button id="copy-selection" title="复制选中内容" aria-label="复制"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button><button id="export-transcript" title="导出终端记录" aria-label="导出"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>导出</span></button><button id="reconnect-terminal" title="重新连接终端" aria-label="重连"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>重连</span></button><span class="toolbar-divider"></span><button id="close-session" class="danger-hover" title="结束当前终端和其中的任务" aria-label="结束会话"><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg><span>结束会话</span></button></div>
+          </div>
+          <div id="empty-state" class="empty-state">
+            <div class="welcome">
+              <h1 class="welcome-title"><img class="welcome-mark" src="/mark.svg" alt=""><span id="welcome-greeting">今天，继续哪项工作？</span></h1>
+              <div class="composer-slot" id="welcome-composer-slot">
+                <form class="composer" id="composer" novalidate>
+                  <div class="attachment-row hidden" id="composer-attachments" aria-label="附件"></div>
+                  <label class="sr-only" for="composer-input">发送给 Claude 的消息</label>
+                  <textarea id="composer-input" rows="1" maxlength="100000" placeholder="今天想做什么？输入 / 选择命令、技能或插件" aria-describedby="composer-hint" autocomplete="off" spellcheck="false"></textarea>
+                  <div class="composer-bar">
+                    <button type="button" class="composer-icon" id="composer-attach" title="添加文件或图片" aria-label="添加文件或图片"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                    <button type="button" class="composer-icon" id="composer-commands" title="命令、技能与插件（输入 /）" aria-label="命令、技能与插件" aria-haspopup="listbox" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-slash"/></svg></button>
+                    <button type="button" class="composer-chip" id="composer-project" title="对话的工作文件夹" aria-haspopup="menu" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span id="composer-project-label">workspace</span></button>
+                    <span class="composer-hint" id="composer-hint">Enter 发送 · Shift Enter 换行</span>
+                    <button type="button" class="composer-chip" id="composer-permission" title="权限模式" aria-haspopup="menu" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span id="composer-permission-label">每次询问</span><svg class="icon chevron" aria-hidden="true"><use href="#i-down"/></svg></button>
+                    <button type="button" class="composer-chip" id="composer-model" title="模型" aria-haspopup="menu" aria-expanded="false"><span id="composer-model-label">默认模型</span><svg class="icon chevron" aria-hidden="true"><use href="#i-down"/></svg></button>
+                    <button type="submit" class="primary send-button" id="composer-send" title="发送 (Enter)" aria-label="发送"><svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+                    <button type="button" class="stop-button hidden" id="composer-stop" title="停止 (Esc)" aria-label="停止生成"><svg class="icon" aria-hidden="true"><use href="#i-square"/></svg></button>
+                  </div>
+                  <input type="file" id="composer-file" multiple hidden>
+                  <div class="popover command-menu hidden" id="command-menu" role="listbox" aria-label="命令、技能与插件"></div>
+                  <div class="popover option-menu hidden" id="option-menu" role="menu"></div>
+                </form>
+              </div>
+              <div class="chat-unavailable hidden" id="chat-unavailable" role="status"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><div><strong id="chat-unavailable-title">对话模式尚未接通</strong><span id="chat-unavailable-text">当前后端没有提供对话接口，结构化聊天暂不可用。终端、文件与导出功能不受影响。</span></div><button class="secondary small hidden" type="button" id="chat-unavailable-retry">重试</button><button class="secondary small" type="button" id="chat-fallback-terminal">改用 Claude 终端</button></div>
+              <div class="starter-cards"><button data-starter="请帮我复现这篇论文中的实验：先阅读项目结构，列出复现步骤，然后从数据准备开始。" title="为论文与实验建立独立会话"><svg class="icon" aria-hidden="true"><use href="#i-flask"/></svg><strong>复现实验</strong></button><button data-starter="请先浏览这个项目的目录和关键文件，概括架构、入口和主要模块。" title="从项目文件与代码分析开始"><svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg><strong>探索项目</strong></button><button id="chat-history-button" title="从 Claude 保存的历史对话继续"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg><strong>继续历史对话</strong></button></div>
+              <div class="advanced-entries" aria-label="高级入口"><span>高级入口</span><button type="button" id="empty-new-claude"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Claude 终端</button><button type="button" id="empty-new-shell"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>Shell 终端</button><button type="button" id="empty-resume"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>终端中恢复</button></div>
+            </div>
+          </div>
+          <div id="terminal-frame" class="terminal-frame hidden"><div id="terminal"></div><div class="drop-overlay hidden" id="drop-overlay"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>释放文件以上传并引用路径</div></div>
+          <form id="compose-panel" class="compose-panel hidden"><label class="sr-only" for="compose-input">发送到当前终端的内容</label><textarea id="compose-input" rows="3" maxlength="16000" placeholder="在这里整理多行内容，再发送到当前终端…" aria-describedby="compose-note"></textarea><div><span id="compose-note">直接发送到原生终端 · Ctrl Enter 发送</span><button class="icon-button" id="close-compose" type="button" aria-label="收起多行输入" title="收起"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button><button class="primary send-button" id="send-composed" type="submit" aria-label="发送到终端" title="发送 (Ctrl Enter)"><svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button></div></form>
+          <div id="terminal-keys" class="terminal-keys hidden"><div><button data-key="escape">Esc</button><button data-key="tab">Tab ⇥</button><button data-key="interrupt">Ctrl C</button><button data-key="up" aria-label="上">↑</button><button data-key="down" aria-label="下">↓</button><button data-key="left" aria-label="左">←</button><button data-key="right" aria-label="右">→</button><button data-key="newline">换行</button><button data-key="enter">Enter ↵</button></div><span id="terminal-footnote">原生终端 · 支持粘贴、方向键及交互确认</span></div>
+        </div>
+        <section class="chat-panel hidden" id="chat-panel" aria-label="对话">
+          <div class="chat-stage"><div class="chat-scroll" id="chat-scroll"><div class="chat-thread" id="chat-thread" role="log" aria-live="polite" aria-relevant="additions"></div></div><nav class="turn-rail hidden" id="turn-rail" aria-label="对话导航：每一轮你的提问"><div class="turn-rail-head"><strong>对话导航</strong><small id="turn-rail-count"></small></div><div class="turn-rail-list" id="turn-rail-list"></div></nav></div>
+          <button class="jump-latest hidden" id="chat-jump" type="button" aria-label="回到最新消息"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+          <div class="chat-dock">
+            <div class="chat-status-bar hidden" id="chat-status-bar" role="status" aria-live="polite"></div>
+            <div class="goal-banner hidden" id="goal-banner" role="status"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><div><strong>目标进行中</strong><span id="goal-text"></span></div><small id="goal-meta"></small><button class="text-button" type="button" id="goal-clear">清除目标</button></div>
+            <div class="composer-slot" id="chat-composer-slot"></div>
+            <p class="chat-footnote"><span id="chat-source" class="chat-source"></span><span id="chat-footnote-text">Claude 可能出错，执行命令前请留意权限确认。</span><span class="chat-actions"><button type="button" class="icon-button" id="chat-open-terminal" title="在原生终端中继续这个对话" aria-label="在终端中继续"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg></button><button type="button" class="icon-button" id="chat-rename" title="重命名对话" aria-label="重命名对话"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg></button><button type="button" class="icon-button" id="chat-archive" title="归档：从列表收起，可恢复" aria-label="归档对话"><svg class="icon" aria-hidden="true"><use href="#i-archive"/></svg></button><button type="button" class="icon-button danger-hover" id="chat-delete" title="删除…（会说明是否同时删除 Claude 记录）" aria-label="删除对话"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button></span></p>
+          </div>
+        </section>
+        <section class="editor-panel hidden" id="editor-panel" aria-label="文件编辑器">
+          <div class="editor-heading"><span class="editor-icon"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span><strong id="editor-filename"></strong><span id="editor-dirty"></span><button class="icon-button" id="close-editor" aria-label="关闭编辑器" title="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+          <div class="editor-actions"><button class="primary small" id="save-file">保存 <kbd>Ctrl S</kbd></button><button id="insert-file-path" title="把文件路径插入终端"><svg class="icon" aria-hidden="true"><use href="#i-link-file"/></svg>引用路径</button><button id="download-file"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载</button><button id="delete-file" class="danger-hover"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>删除</button></div>
+          <textarea id="editor" spellcheck="false" aria-label="文件内容" wrap="off"></textarea>
+          <div class="editor-footer"><span id="editor-path"></span><span>UTF-8</span></div>
+        </section>
+      </section>
+      <footer class="statusbar"><div><span class="dot accent"></span><strong>Claude Code</strong><span>Claude Code</span></div><span id="workspace-status">/workspace</span></footer>
+    </main>
+  </div>
+
+  <dialog id="new-session-dialog"><form id="new-session-form"><div class="dialog-heading"><h2>新建会话</h2><button class="icon-button" type="button" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><p>会话在服务器容器中运行，关闭网页后仍会保留。</p><label for="session-kind">会话类型</label><select id="session-kind"><option value="chat" id="session-kind-chat">对话（结构化聊天）</option><option value="claude">Claude Code 终端</option><option value="resume">恢复 Claude 历史会话</option><option value="shell">Shell 终端</option></select><label for="session-name">名称</label><input id="session-name" placeholder="例如：论文复现实验" maxlength="80"><label for="session-directory">工作文件夹（相对于 /workspace）</label><input id="session-directory" placeholder="留空使用项目根目录"><div class="dialog-actions"><button class="secondary" type="button" data-close-dialog>取消</button><button class="primary" type="submit" id="create-session-submit">创建并连接</button></div></form></dialog>
+  <dialog id="help-dialog"><div class="dialog-heading"><h2>操作与快捷键</h2><button class="icon-button" type="button" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><p>这里运行的是真实 Claude Code。斜杠命令、权限确认、模型选择和配置都在终端中操作。Shell 中可以使用任意 CLI 启动参数。</p><div class="shortcut-list"><span>中断当前操作</span><kbd>Ctrl C</kbd><span>补全 / 切换选项</span><kbd>Tab / 方向键</kbd><span>Claude 提示词换行</span><kbd>Shift Enter / Alt Enter</kbd><span>复制选中内容</span><kbd>Ctrl Shift C</kbd><span>粘贴</span><kbd>Ctrl Shift V</kbd><span>终端历史滚动</span><kbd>滚轮 / Shift PageUp</kbd><span>tmux 历史模式</span><kbd>Ctrl ]，然后 PageUp</kbd><span>保存编辑中的文件</span><kbd>Ctrl S</kbd><span>快速操作</span><kbd>Ctrl Shift P</kbd></div><p class="help-note">拖放文件，或粘贴剪贴板图片，可上传到当前项目文件夹并插入路径。浏览器刷新不会结束服务器会话。“结束会话”会终止该终端中的任务。容器重启后可通过“恢复历史”打开 Claude 已保存的对话。</p><p class="help-note">桌面屏幕、音频设备以及浏览器或系统保留的快捷键不会自动转发到服务器。操作范围是当前容器，联网能力取决于出口配置。</p></dialog>
+  <dialog id="control-keys-dialog"><div class="dialog-heading"><h2>发送控制键</h2><button class="icon-button" type="button" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><p>直接发送给终端，适用于被浏览器或系统保留的快捷键。Ctrl B 可直接控制 Claude 的后台任务。</p><div id="control-key-grid" class="control-key-grid"></div><div class="extra-key-grid"><button class="secondary" data-extra-key="shiftTab">Shift Tab · 权限模式</button><button class="secondary" data-extra-key="altP">Alt P · 模型</button><button class="secondary" data-extra-key="altT">Alt T · 思考</button><button class="secondary" data-extra-key="altO">Alt O · 快速模式</button><button class="secondary" data-extra-key="sendQueued">Ctrl X, Ctrl S · 发送队列</button><button class="secondary" data-extra-key="stopAgents">Ctrl X, Ctrl K · 停止后台任务</button></div></dialog>
+  <dialog id="action-dialog" aria-labelledby="action-title"><form id="action-form"><div class="dialog-heading"><h2 id="action-title">确认操作</h2><button class="icon-button" id="action-close" type="button" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><p id="action-message" class="action-message"></p><div id="action-input-row"><label for="action-value">名称</label><input id="action-value" maxlength="256" autocomplete="off"></div><div class="dialog-actions"><button class="secondary" id="action-cancel" type="button">取消</button><button class="primary" id="action-confirm" type="submit">确认</button></div></form></dialog>
+  <dialog id="command-dialog" class="command-dialog" aria-label="快速操作"><div class="command-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="command-search" type="search" placeholder="搜索操作或会话…" aria-label="搜索操作或会话"><button class="icon-button" type="button" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="command-results" class="command-results"></div><footer><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></footer></dialog>
+  <dialog id="browser-dialog"><div class="dialog-heading"><h2>远程登录浏览器</h2><button class="icon-button" type="button" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><p>在服务器的 Firefox 中打开 Claude 授权链接。浏览器与 Claude 使用同一代理出口，电脑显示画面并传递操作。</p><div id="browser-auth-link-row" class="hidden"><label for="browser-auth-url">刚才点击的授权链接</label><textarea id="browser-auth-url" readonly rows="3" aria-label="授权链接"></textarea><button class="text-button" id="copy-browser-auth-link" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>复制授权链接</button></div><a class="primary wide" id="browser-dialog-open" href="#" target="_blank" rel="noopener noreferrer">打开远程浏览器 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a><p>远程浏览器地址由部署者提供；本地预览不会连接远程浏览器。</p><p class="help-note">将 Claude 终端中的授权链接复制到远程 Firefox。登录后可自动回到当前工作区；若页面给出授权码，将它粘回终端。</p></dialog>
+  <dialog id="file-export-dialog" aria-labelledby="file-export-title"><form id="file-export-form"><div class="dialog-heading"><h2 id="file-export-title">导出容器文件</h2><button class="icon-button" id="file-export-close" type="button" aria-label="关闭导出窗口"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><p>把 Claude 给出的文件路径粘贴到这里。文件会先保存到工作区的 exports 文件夹，再下载到你的电脑。</p><label for="file-export-source">容器内文件路径</label><input id="file-export-source" placeholder="/tmp/output/report.html" autocomplete="off" spellcheck="false" required maxlength="8192" aria-describedby="file-export-help"><p id="file-export-help" class="help-note">支持 /workspace 和 /tmp 内的单个文件，最大 200 MB。原文件保留；重名时自动另存。文件夹请先打包为 ZIP 或 tar.gz。</p><p id="file-export-status" class="export-status" role="status" aria-live="polite"></p><div id="file-export-result" class="export-result hidden"><span>已保存到工作区</span><code id="file-export-saved-path"></code><div><button class="text-button" type="button" id="file-export-show">在文件栏中查看</button><button class="text-button" type="button" id="file-export-download">再次下载</button></div></div><div class="dialog-actions"><button class="secondary" type="submit" name="action" value="save" id="file-export-save">仅保存到工作区</button><button class="primary" type="submit" name="action" value="download" id="file-export-submit">保存并下载 <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></button></div></form></dialog>
+  <dialog id="history-dialog" class="history-dialog" aria-labelledby="history-title"><div class="dialog-heading"><h2 id="history-title">继续历史对话</h2><button class="icon-button" type="button" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><p>这些是 Claude Code 在当前工作区保存的对话，包括在终端里进行过的。选择一个即可继续；已在列表中的会直接切换过去，不会重复创建。</p><div class="session-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="history-filter" placeholder="搜索对话标题或文件夹…" aria-label="搜索历史对话"></div><div class="history-list" id="history-list"></div></dialog>
+  <dialog id="delete-chat-dialog" aria-labelledby="delete-chat-title"><form id="delete-chat-form"><div class="dialog-heading"><h2 id="delete-chat-title">删除对话</h2><button class="icon-button" type="button" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <p>删除「<strong id="delete-chat-name"></strong>」。正在运行的任务会先停止，并等待 Claude 进程退出。</p>
+    <label class="choice"><input type="radio" name="delete-mode" id="delete-chat-keep" value="keep" checked><span><strong>只从工作台删除</strong><small>Claude Code 的对话记录保留，之后可从“继续历史对话”重新打开。只想收起时，请用“归档”。</small></span></label>
+    <label class="choice danger"><input type="radio" name="delete-mode" id="delete-chat-purge" value="purge"><span><strong>同时永久删除 Claude 记录</strong><small>删除 ~/.claude/projects 中这段对话的记录文件，终端里也无法再恢复。不可撤销。</small></span></label>
+    <label class="choice-confirm hidden" id="delete-chat-confirm-row"><input type="checkbox" id="delete-chat-ack"> 我确认永久删除这段对话的记录</label>
+    <div class="dialog-actions"><button class="secondary" type="button" data-close-dialog>取消</button><button class="primary danger" type="submit" id="delete-chat-submit">从列表删除</button></div></form></dialog>
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title"><div class="settings-layout">
+    <nav class="settings-nav" aria-label="设置分类"><h2 id="settings-title">设置</h2>
+      <button type="button" data-settings-tab="general"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>通用</span></button>
+      <button type="button" data-settings-tab="usage"><svg class="icon" aria-hidden="true"><use href="#i-gauge"/></svg><span>用量</span></button>
+      <button type="button" data-settings-tab="claude"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>模型与思考</span></button>
+      <button type="button" data-settings-tab="config"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>Claude Code 配置</span></button>
+      <button type="button" data-settings-tab="panels"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg><span>面板</span></button>
+      <button type="button" data-settings-tab="about"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>关于</span></button>
+    </nav>
+    <div class="settings-main"><button class="icon-button settings-close" type="button" data-close-dialog aria-label="关闭设置"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <section class="settings-panel" data-settings-panel="general" aria-label="通用"></section>
+      <section class="settings-panel" data-settings-panel="usage" aria-label="用量"></section>
+      <section class="settings-panel" data-settings-panel="claude" aria-label="模型与思考"></section>
+      <section class="settings-panel" data-settings-panel="config" aria-label="Claude Code 配置"></section>
+      <section class="settings-panel" data-settings-panel="panels" aria-label="面板"></section>
+      <section class="settings-panel" data-settings-panel="about" aria-label="关于"></section>
+    </div></div></dialog>
+  <dialog id="panel-dialog" class="panel-dialog" aria-labelledby="panel-title"><div class="dialog-heading"><h2 id="panel-title">面板</h2><div class="panel-heading-actions"><button class="icon-button" type="button" id="panel-refresh" title="刷新" aria-label="刷新面板"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button><button class="icon-button" type="button" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div></div><p id="panel-subtitle" class="panel-subtitle"></p><div id="panel-body" class="panel-body"></div></dialog>
+  <div id="item-menu" class="popover item-menu hidden" role="menu" aria-label="对话操作"></div>
+  <dialog id="trash-dialog" class="trash-dialog" aria-labelledby="trash-title"><div class="dialog-heading"><h2 id="trash-title">回收站 <small id="trash-count"></small></h2><button class="icon-button" id="trash-close" type="button" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><p class="trash-note">在文件栏里删除的文件和文件夹会先放到这里，可以还原到原位置。永久删除后无法恢复。</p><div id="trash-list" class="trash-list"></div><div class="trash-footer"><button class="secondary small danger-text" id="trash-empty" type="button">清空回收站</button></div></dialog>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>

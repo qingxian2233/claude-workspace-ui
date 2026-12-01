@@ -1,0 +1,48 @@
+/* Files sidebar actions (v1.5.0): selection, ⋯ button, selection / clipboard bar, right-click menu, 回收站. */
+.file-row{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.file-row .file-item{padding-right:34px}
+.file-more{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:26px;height:26px;opacity:0}
+.file-more .icon{width:16px;height:16px}
+.file-row:hover .file-more,.file-row:focus-within .file-more,.file-row.selected .file-more{opacity:1}
+@media (hover:none){.file-more{opacity:1}}
+.file-row.selected .file-item{background:var(--accent-soft);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent-ring)}
+.file-row.selected .file-glyph{color:var(--accent)}
+.file-row.cut .file-item{opacity:.5}
+.file-list.selecting .file-item{cursor:default}
+.file-list.selecting .file-row .file-glyph{position:relative}
+.file-list.selecting .file-row .file-glyph::after{content:"";position:absolute;right:-4px;bottom:-3px;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--faint);background:var(--side)}
+.file-list.selecting .file-row.selected .file-glyph::after{border-color:var(--accent);background:var(--accent)}
+
+.file-bar{display:flex;align-items:center;gap:2px;flex-wrap:wrap;padding:5px 6px 5px 10px;margin:0 0 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.file-bar.hidden{display:none}
+.file-bar-text{font-size:12.5px;color:var(--muted);margin-right:auto;white-space:nowrap}
+.file-bar-button{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 7px;border-radius:7px;font-size:12.5px;color:var(--text-2)}
+.file-bar-button .icon{width:14px;height:14px}
+.file-bar-button:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.file-bar-button.accent{color:var(--accent-text)}
+.file-bar-button.danger:hover:not(:disabled){color:var(--danger);background:var(--danger-soft)}
+.file-bar-button.plain{color:var(--faint)}
+
+.item-menu.file-menu{width:236px;padding:5px}
+.item-menu .menu-separator{height:1px;background:var(--line);margin:4px 4px}
+.item-menu .menu-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-menu .menu-keys{font:11px var(--mono);color:var(--faint);background:none;border:0;padding:0;margin-left:8px}
+.item-menu .menu-item:disabled{opacity:.45}
+
+.trash-dialog{width:min(580px,calc(100vw - 28px))}
+.trash-dialog h2 small{font:12px var(--mono);color:var(--faint);margin-left:6px}
+.trash-dialog .trash-note{margin:8px 0 12px;font-size:13px}
+.trash-list{max-height:min(420px,58vh);overflow:auto;margin:0 -6px;padding:0 6px}
+.trash-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line)}
+.trash-row:first-child{border-top:0}
+.trash-row .file-glyph{display:grid;place-items:center;color:var(--faint);flex-shrink:0}
+.trash-row .file-glyph .icon{width:17px;height:17px}
+.trash-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.trash-text strong{font-size:14px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trash-text small{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trash-row .danger-icon:hover:not(:disabled){color:var(--danger);background:var(--danger-soft)}
+.trash-footer{display:flex;justify-content:flex-end;margin-top:14px}
+.danger-text{color:var(--danger)}
+.danger-text:disabled{opacity:.5}
+@media (max-width:760px){.file-row .file-item{padding-right:40px}.file-more{width:34px;height:34px}}
+@media (hover:none){.item-menu .menu-keys{display:none}}
