@@ -1,0 +1,10 @@
+# Client profile accepted by deploy.sh init. Replace every key and public endpoint.
+[Interface]
+PrivateKey = REPLACE_WITH_WORKSPACE_CLIENT_PRIVATE_KEY
+Address = 10.77.0.2/30
+
+[Peer]
+PublicKey = REPLACE_WITH_VPS_PUBLIC_KEY
+AllowedIPs = 10.77.0.1/32
+Endpoint = REPLACE_WITH_VPS_PUBLIC_IPV4:51873
+PersistentKeepalive = 25

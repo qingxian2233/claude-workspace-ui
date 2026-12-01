@@ -1,0 +1,9 @@
+FROM node:22-bookworm-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates iproute2 iptables wireguard-tools python3 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/claude-egress
+COPY deploy/egress-start.py deploy/wg_config.py deploy/egress-relay.mjs deploy/health.mjs ./
+RUN chmod 0555 /opt/claude-egress/egress-start.py \
+    && install -o 1000 -g 1000 -m 0700 -d /run/claude-egress
+ENTRYPOINT ["python3", "-u", "/opt/claude-egress/egress-start.py"]

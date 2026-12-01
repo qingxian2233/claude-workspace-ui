@@ -1,0 +1,27 @@
+[Unit]
+Description=Claude Workspace WireGuard proxy relay
+After=network-online.target wg-quick@WG_INTERFACE.service
+Wants=network-online.target
+Requires=wg-quick@WG_INTERFACE.service
+
+[Service]
+Type=simple
+User=nobody
+Group=nogroup
+EnvironmentFile=/etc/claude-workspace-relay.env
+ExecStart=/usr/bin/python3 /usr/local/libexec/claude-workspace-relay.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

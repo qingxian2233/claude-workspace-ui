@@ -1,0 +1,151 @@
+services:
+  workspace:
+    image: claude-workspace:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: workspace
+      args:
+        CLAUDE_CODE_VERSION: ${CLAUDE_CODE_VERSION:-2.1.316}
+    container_name: claude-workspace
+    restart: unless-stopped
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,mode=1777,size=512m
+      - /run:rw,nosuid,nodev,mode=0755,size=32m
+    environment:
+      WEB_ACCOUNT_NAME: ${WEB_ACCOUNT_NAME:-owner}
+      WEB_HOST_LABEL: ${WEB_HOST_LABEL:-claude-workspace}
+      WEB_CLAUDE_VERSION: ${CLAUDE_CODE_VERSION:-2.1.316}
+      WEB_NETWORK: proxy
+      WEB_STATE_DIR: /home/node/.claude-web
+      WEB_SOCKET: /run/claude-web/http.sock
+      CLAUDE_CONFIG_DIR: /home/node/.claude
+      EGRESS_SOCKET: /run/claude-egress/proxy.sock
+      HTTP_PROXY: http://127.0.0.1:18080
+      HTTPS_PROXY: http://127.0.0.1:18080
+      ALL_PROXY: http://127.0.0.1:18080
+      http_proxy: http://127.0.0.1:18080
+      https_proxy: http://127.0.0.1:18080
+      all_proxy: http://127.0.0.1:18080
+      NO_PROXY: localhost,127.0.0.1,::1
+      no_proxy: localhost,127.0.0.1,::1
+    volumes:
+      - workspace_data:/workspace
+      - claude_config:/home/node/.claude
+      - workspace_state:/home/node/.claude-web
+      - claude_http:/run/claude-web
+      - egress_socket:/run/claude-egress
+    depends_on:
+      egress:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, /opt/claude-workspace/deploy/workspace-health.mjs]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    init: true
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  egress:
+    image: claude-workspace-egress:local
+    build:
+      context: .
+      dockerfile: Dockerfile.egress
+    container_name: claude-workspace-egress
+    restart: unless-stopped
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+      net.ipv6.conf.default.disable_ipv6: "1"
+    tmpfs:
+      - /run:rw,nosuid,nodev,noexec,mode=0755,size=8m
+      - /tmp:rw,nosuid,nodev,noexec,mode=1777,size=8m
+    environment:
+      WG_CONFIG: /run/wireguard-private/wg0.conf
+      EGRESS_SOCKET: /run/claude-egress/proxy.sock
+      EGRESS_TUNNEL_ADDRESS: ${EGRESS_TUNNEL_ADDRESS:?run deploy.sh init with a WireGuard client config}
+      EGRESS_PEER_ADDRESS: ${EGRESS_PEER_ADDRESS:?run deploy.sh init with a WireGuard client config}
+      EGRESS_RELAY_PORT: ${EGRESS_RELAY_PORT:-18882}
+    volumes:
+      - type: bind
+        source: ./secrets/wg0.conf
+        target: /run/wireguard-private/wg0.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - egress_socket:/run/claude-egress
+    networks: [egress_uplink]
+    healthcheck:
+      test: [CMD, node, /opt/claude-egress/health.mjs]
+      interval: 15s
+      timeout: 8s
+      retries: 3
+      start_period: 20s
+    init: true
+    pids_limit: 64
+    cpus: 0.5
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+
+  gateway:
+    image: claude-workspace-gateway:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: gateway
+    container_name: claude-workspace-gateway
+    restart: unless-stopped
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,mode=1777,size=8m
+    ports:
+      - "127.0.0.1:${WEB_PORT:-18160}:8080"
+    volumes:
+      - claude_http:/run/claude-web:ro
+    networks: [local_ingress]
+    depends_on:
+      workspace:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    init: true
+    pids_limit: 64
+    mem_limit: 128m
+
+volumes:
+  workspace_data:
+  claude_config:
+  workspace_state:
+  claude_http:
+  egress_socket:
+
+networks:
+  local_ingress:
+    internal: true
+  egress_uplink:
+    driver: bridge

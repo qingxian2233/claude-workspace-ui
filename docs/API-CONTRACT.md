@@ -1,24 +1,9 @@
-# Frontend API contract
+# Backend API
 
-The production UI expects the backend to serve the frontend and API from the same origin. The local preview intercepts requests and returns mock data; it does not implement these production services.
+The `backend/` service serves the workbench and its same-origin HTTP/WebSocket API from a private Unix socket. The `deploy/gateway.mjs` process forwards HTTP requests and WebSocket upgrades over that socket. Docker publishes the gateway only on host loopback; external access uses SSH local forwarding.
 
-## Authentication and workspace information
+Authentication uses one operator-defined web account name and a random per-instance access key stored in the private `workspace_state` volume. Successful login establishes a signed, HttpOnly, SameSite session cookie. Login is rate-limited. The backend enforces the session cookie on all `/api/*` routes and terminal/chat WebSockets.
 
-- `GET /api/auth` → `{ authenticated, account? }`
-- `POST /api/login` with `{ account, key }` → `{ account }`; the server establishes its own secure session.
-- `POST /api/logout` ends the server session.
-- `GET /api/info` → `{ account, role, remoteBrowserUrl?, workspace, network, claudeVersion, maxUpload, maxEdit }`.
+`GET /api/info` returns the generic instance label, workspace path, proxy state, Claude Code version, upload/edit limits, and optional remote-browser capability. The configured role is `owner` for the sole operator; this does not imply that another person should receive the instance key or Claude account credentials.
 
-Use `role: "owner"` only when the authenticated server-side identity has that role. Return `remoteBrowserUrl` only when the user is allowed to use the separately secured remote browser. The UI uses both fields to display the feature; they do not replace backend authorization.
-
-## Sessions, files, and terminal
-
-The UI uses `/api/sessions` for listing and creating sessions, `/api/sessions/:id` for rename and close operations, and `/api/files` plus `/api/file` for workspace file operations. Terminal sessions use a same-origin WebSocket at `/ws?session=<id>&cols=<n>&rows=<n>` with JSON `input`, `resize`, `ready`, `output`, and `exit` messages.
-
-File and session endpoints must enforce the authenticated account boundary, workspace path boundary, upload limits, and the server's permission policy. The frontend must not be treated as an isolation boundary.
-
-## Structured chat
-
-Structured chat is exposed through `/api/chat/capabilities`, catalog/history/session message endpoints, and `/ws?chat=<id>`. The UI expects protocol version 2 with event sequencing and reconnect support. A backend that does not implement the protocol should return a clear unsupported response; the UI can still present its terminal and file features where available.
-
-The complete production backend is intentionally outside this repository. Integrators should map these endpoints to their own reviewed service and test authentication, account isolation, reconnect behavior, and file path validation before deployment.
+The application API includes session and terminal operations, file operations, Claude settings and usage panels, and structured chat with event sequencing and reconnect support. `backend/server.mjs`, `backend/chat-bridge.mjs`, `backend/claude-service.mjs`, and `backend/file-ops.mjs` are the service implementation.

@@ -1,12 +1,22 @@
 {
   "name": "claude-workspace-ui",
-  "version": "1.6.0",
-  "private": true,
+  "version": "1.6.1",
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node preview/server.mjs",
     "preview": "node preview/server.mjs",
-    "check": "node --check public/app.js && node --check public/chat.js && node --check public/markdown.js && node --check public/export-job.js && node --check public/settings.js && node --check public/files.js && node --check public/turn-rail.js && node --check preview/mock.js && node --check preview/mock-chat.js && node --check preview/server.mjs"
+    "check": "node --check public/app.js && node --check public/chat.js && node --check public/markdown.js && node --check public/export-job.js && node --check public/settings.js && node --check public/files.js && node --check public/turn-rail.js && node --check preview/mock.js && node --check preview/mock-chat.js && node --check preview/server.mjs && node --check backend/server.mjs && node --check backend/chat-bridge.mjs && node --check backend/claude-service.mjs && node --check backend/file-ops.mjs && node --check deploy/with-proxy.mjs && node --check deploy/proxy-relay.mjs && node --check deploy/gateway.mjs && node --check deploy/health.mjs && node --check deploy/workspace-health.mjs && node --check deploy/egress-relay.mjs && node --check tests/fixtures/fake-claude.mjs && node --check tests/e2e/harness.cjs && node --check tests/server-concurrency.cjs",
+    "test:unit": "node tests/settings-service.mjs && node tests/file-ops.mjs && node tests/bridge-lifecycle.mjs && node tests/concurrency-regression.mjs && python3 tests/wg-config.py",
+    "test:server": "CW_NODE_MODULES=\"$PWD/node_modules\" node tests/server-concurrency.cjs"
+  },
+  "dependencies": {
+    "node-pty": "1.1.0",
+    "ws": "8.22.0"
+  },
+  "allowScripts": {
+    "node-pty@1.1.0": true
   }
 }

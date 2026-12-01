@@ -1,0 +1,12 @@
+.git
+.github
+node_modules
+secrets
+.env
+.env.*
+!.env.example
+test-results
+playwright-report
+__pycache__
+*.py[cod]
+*.private.json

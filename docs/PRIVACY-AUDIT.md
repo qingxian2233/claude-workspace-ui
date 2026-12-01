@@ -1,13 +1,9 @@
-# Privacy audit record
+# Privacy and secret audit
 
-This public-preparation copy was assembled from an allowlist of frontend and local-preview files. The original deployment archive, server notes, SSH commands, production host/network details, live screenshots, conversation transcripts, test-result dumps, and Git history were not copied.
+The source added to this repository was selected from an allowlist of backend, deployment-runtime, and test files. Original server deployment scripts, production Compose files, addresses, authentication material, SSH commands, personal filesystem paths, screenshots, browser profiles, conversations, logs, and test evidence were excluded.
 
-The public copy removes concrete account names and replaces account-name authorization checks with a server-provided role/capability contract. The preview uses generic mock identities (`owner` and `member`) and fake keys only. No production credentials are required to run it.
+The runtime configuration requires each operator to supply their own one-peer WireGuard profile and complete their own Claude Code login. Secret-bearing files are ignored by Git and stored with restrictive permissions. The application creates an instance access key in a private Docker volume. The repository contains only generic placeholders and examples.
 
-The source workspace used for preparation was not a Git repository, so this directory contains no inherited commit history. Before publishing, scan any new files, screenshots, issue templates, repository metadata, and remote settings added later. Also check archive contents after packaging.
+Before pushing changes, scan tracked and untracked files for personal identifiers, IP addresses, home paths, keys, tokens, passwords, private configuration, and output artifacts. Pattern scans may miss secrets and should be combined with manual inspection of deployment code. Review `git status`, the staged diff, and every archive before sharing.
 
-This report describes the files in this preparation copy; it cannot certify later edits or any external repository history.
-
-## Final local review
-
-Reviewed on 2026-12-01. The source copy and its 35-file review archive were scanned for the known personal account and host identifiers, home-directory paths, email-address patterns, common credential markers, and SSH/tunnel account details. No matches were found. The archive contains no screenshots, logs, transcripts, or deployment configuration. The local preview was tested with a fake demo key; the project-files view loaded its mock data. These checks are pattern-based and should be repeated after any changes before publication.
+This is a review record for the current source tree, not a certification of a GitHub repository, container registry, dependency, or future release. Public visibility has not been enabled by this project change.

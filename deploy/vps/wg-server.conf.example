@@ -1,0 +1,10 @@
+# Example server-side WireGuard profile. Replace every key/address/port first.
+# This profile has only a peer tunnel route; it does not alter the VPS default route.
+[Interface]
+Address = 10.77.0.1/30
+ListenPort = 51873
+PrivateKey = REPLACE_WITH_VPS_PRIVATE_KEY
+
+[Peer]
+PublicKey = REPLACE_WITH_WORKSPACE_CLIENT_PUBLIC_KEY
+AllowedIPs = 10.77.0.2/32

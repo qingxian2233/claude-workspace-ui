@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install tmux for backend integration checks
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tmux
+      - run: npm ci --foreground-scripts
+      - run: npm run check
+      - run: npm run test:unit
+      - run: npm run test:server
+      - run: python3 tests/wg-config.py
+      - name: Validate Compose structure
+        run: |
+          mkdir -p secrets
+          chmod 700 secrets
+          cat > .env <<'EOF'
+          EGRESS_TUNNEL_ADDRESS=10.77.0.2/30
+          EGRESS_PEER_ADDRESS=10.77.0.1
+          EOF
+          chmod 600 .env
+          cat > secrets/wg0.conf <<'EOF'
+          [Interface]
+          PrivateKey = REPLACE_WITH_TEST_ONLY_PRIVATE_KEY
+          Address = 10.77.0.2/30
+
+          [Peer]
+          PublicKey = REPLACE_WITH_TEST_ONLY_PUBLIC_KEY
+          AllowedIPs = 10.77.0.1/32
+          Endpoint = 8.8.8.8:51873
+          PersistentKeepalive = 25
+          EOF
+          chmod 600 secrets/wg0.conf
+          docker compose config --quiet
+      - name: Build workspace, egress, and gateway images
+        run: docker compose build
