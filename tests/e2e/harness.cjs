@@ -1,6 +1,6 @@
 // Starts the REAL backend (backend/server.mjs + chat-bridge.mjs) in an isolated temp directory with the
 // scripted fake CLI, plus a TCP relay that the tests can cut to simulate network loss.
-// Tests use isolated temporary Claude and tmux state.
+// Nothing here touches the local Claude configuration or an existing tmux server.
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -20,7 +20,8 @@ async function startStack({ port, env = {}, claudePath = FAKE, label = 'e2e' } =
   const tmuxConf = path.join(repo, 'deploy', 'tmux.conf');
   fs.copyFileSync(tmuxConf, path.join(appBackend, 'tmux.conf'));
   fs.symlinkSync(path.join(repo, 'public'), path.join(dirs.app, 'public'));
-  fs.symlinkSync(process.env.CW_NODE_MODULES || path.join(repo, 'node_modules'), path.join(dirs.app, 'node_modules'));
+  const nodeModules = process.env.CW_NODE_MODULES || path.join(repo, 'node_modules');
+  fs.symlinkSync(nodeModules, path.join(dirs.app, 'node_modules'));
   // A small research-style workspace.
   fs.mkdirSync(path.join(dirs.workspace, 'experiments')); fs.mkdirSync(path.join(dirs.workspace, 'notes'));
   fs.writeFileSync(path.join(dirs.workspace, 'README.md'), '# 示例项目\n\n用于本地端到端测试。\n');

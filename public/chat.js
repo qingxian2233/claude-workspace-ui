@@ -91,7 +91,7 @@ const ChatUI = (() => {
   }
   // Whether chat works on this server (/api/chat/capabilities). A failed or unanswered check is retried by itself
   // and with 重试, and the reason is shown — the page no longer sits on “连接中” when the server could not start
-  // Claude Code; retry failed checks automatically after a temporary startup issue.
+  // Claude Code; retry failed checks automatically so a temporary startup issue does not disable chat.
   const CAPS_RETRY_MS = [3_000, 6_000, 15_000, 30_000, 60_000];
   async function checkCapabilities({ recheck = false } = {}) {
     clearTimeout(chat.capsTimer); chat.capsTimer = 0;

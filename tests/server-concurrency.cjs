@@ -4,8 +4,8 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { startStack } = require('./e2e/harness.cjs');
-const WebSocket = require(path.join(process.env.CW_NODE_MODULES || path.join(__dirname, '..', 'node_modules'), 'ws'));
+const { startStack, repo } = require('./e2e/harness.cjs');
+const WebSocket = require(path.join(process.env.CW_NODE_MODULES || path.join(repo, 'node_modules'), 'ws'));
 
 const out = process.argv[2];
 const port = Number(process.argv[3] || 18660);
