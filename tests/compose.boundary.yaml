@@ -4,36 +4,28 @@ services:
   workspace:
     image: "cw-boundary-test:local"
     container_name: cw-boundary-test
-    build: { network: host }
   workspace-2:
     image: "cw-boundary-test:local"
     container_name: cw-boundary-test-2
-    build: { network: host }
   workspace-3:
     image: "cw-boundary-test:local"
     container_name: cw-boundary-test-3
-    build: { network: host }
   gateway:
     image: "cw-boundary-test-gateway:local"
     container_name: cw-boundary-test-gateway
-    build: { network: host }
   gateway-2:
     image: "cw-boundary-test-gateway:local"
     container_name: cw-boundary-test-gateway-2
-    build: { network: host }
   gateway-3:
     image: "cw-boundary-test-gateway:local"
     container_name: cw-boundary-test-gateway-3
-    build: { network: host }
   egress: { image: "cw-boundary-test-egress:local", container_name: cw-boundary-test-egress }   # never started
   nas-sync:
     image: "cw-boundary-test-nas-sync:local"
     container_name: cw-boundary-test-nas-sync
-    build: { network: host }
   nas-sync-webdav:
     image: "cw-boundary-test-nas-sync:local"
     container_name: cw-boundary-test-nas-webdav
-    build: { network: host }
   fake-nas: &fake
     image: cw-boundary-test-nas-sync:local
     entrypoint: [node, /fixtures/fake-nas-container.mjs]
