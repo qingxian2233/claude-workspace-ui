@@ -390,7 +390,11 @@ const server = http.createServer(async (req, res) => {
         const session = findSession(sessionMatch[1]);
         if (sessionMatch[2] === '/messages' && method === 'GET') {
           if (session.kind !== 'chat') throw new ApiError(400, '只有对话会话有结构化记录。');
-          return json(res, 200, session.started ? await chat.readTranscript(session.claudeSessionId) : { messages: [], truncated: false });
+          const before = url.searchParams.has('before') ? Number(url.searchParams.get('before')) : undefined;
+          if (before !== undefined && !(Number.isSafeInteger(before) && before > 0)) throw new ApiError(400, '无效的历史位置。');
+          const page = await chat.readTranscript(session.claudeSessionId, { before, exact: before !== undefined });
+          if (!page) throw new ApiError(409, '历史记录已变化，请重新打开对话。');
+          return json(res, 200, page);
         }
         if (sessionMatch[2] && session.kind === 'chat') throw new ApiError(400, '对话会话请在页面中查看记录。');
         if (sessionMatch[2] && method === 'GET') {

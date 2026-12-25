@@ -22,7 +22,7 @@ async function startStack({ port, env = {}, claudePath = FAKE, label = 'e2e' } =
   const dirs = Object.fromEntries(['app', 'workspace', 'home', 'state', 'run'].map(name => [name, path.join(base, name)]));
   for (const dir of Object.values(dirs)) fs.mkdirSync(dir, { recursive: true });
   const appBackend = path.join(dirs.app, 'backend'); fs.mkdirSync(appBackend);
-  for (const file of ['server.mjs', 'chat-bridge.mjs', 'claude-service.mjs', 'file-ops.mjs', 'exchange-marks.mjs', 'held-files.mjs']) fs.copyFileSync(path.join(repo, 'backend', file), path.join(appBackend, file));
+  for (const file of ['server.mjs', 'chat-bridge.mjs', 'chat-history.mjs', 'claude-service.mjs', 'file-ops.mjs', 'exchange-marks.mjs', 'held-files.mjs']) fs.copyFileSync(path.join(repo, 'backend', file), path.join(appBackend, file));
   fs.mkdirSync(path.join(dirs.app, 'nas-sync'));   // as the Dockerfile does
   for (const file of ['exchange.mjs', 'errors.mjs']) fs.copyFileSync(path.join(repo, 'nas-sync', file), path.join(dirs.app, 'nas-sync', file));
   const tmuxConf = path.join(repo, 'deploy', 'tmux.conf');

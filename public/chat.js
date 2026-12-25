@@ -69,7 +69,8 @@ const ChatUI = (() => {
       const el = h('div', 'thread-view'); el.dataset.conversation = session.id;
       conv = { ...blankHolder(session.id), session, el, socket: null, gen: 0, epoch: '', cursor: 0, synced: false, retry: 0, retryTimer: 0,
         stream: null, msgBlocks: new Map(), tools: new Map(), permissions: new Map(), turn: null, queuedTurns: [], goal: null,
-        state: null, pendingControl: null, stick: true, scrollTop: null, outbox: new Map(), interrupting: false, loaded: false };
+        state: null, pendingControl: null, stick: true, scrollTop: null, outbox: new Map(), interrupting: false, loaded: false,
+        before: null, more: null, older: null };   // paged history: cursor of the next older page, its button, the running request
       const drafts = load('drafts', {});
       const stored = drafts[session.id];
       if (stored) { conv.draft = stored.text || ''; conv.attachments = (stored.attachments || []).map(item => ({ ...item, id: crypto.randomUUID(), status: 'ready', previewUrl: '' })); }
@@ -286,14 +287,14 @@ const ChatUI = (() => {
     // Resume only from a snapshot this view actually finished loading (v1.6.0): if the link dropped between
     // `hello` and `synced` (a long transcript takes a moment to read), the server would otherwise skip the
     // history and the view stayed empty — “还没有消息” (seen on 2026-11-17).
-    const params = new URLSearchParams({ chat: conv.id, historyBatches: '1' });
+    const params = new URLSearchParams({ chat: conv.id });
     if (conv.epoch && conv.complete) { params.set('epoch', conv.epoch); params.set('after', String(conv.cursor)); }
     const ws = new WebSocket(`${protocol}//${location.host}/ws?${params}`);
     conv.socket = ws;
     ws.addEventListener('message', event => {
       if (generation !== conv.gen) return;
       let data; try { data = JSON.parse(event.data); } catch { return; }
-      try { handleServer(conv, data, ws); } catch (error) { console.error(error); }
+      try { handleServer(conv, data); } catch (error) { console.error(error); }
     });
     ws.addEventListener('close', event => {
       if (generation !== conv.gen || !state.authenticated) return;
@@ -316,7 +317,7 @@ const ChatUI = (() => {
     if (conv.socket?.readyState !== WebSocket.OPEN || !conv.synced) return false;
     conv.socket.send(JSON.stringify(data)); return true;
   }
-  function handleServer(conv, data, sourceSocket = conv.socket) {
+  function handleServer(conv, data) {
     const visible = conv === V;
     switch (data.type) {
       case 'hello':
@@ -326,34 +327,21 @@ const ChatUI = (() => {
         break;
       case 'history':
         conv.epoch = data.epoch || conv.epoch;
-        try {
-          withView(conv, () => {
-            if (data.truncated) conv.el.append(h('div', 'chat-notice', '较早的消息未显示，可在终端中查看完整记录。'));
-            let renderFailures = 0;
-            for (const message of data.messages || []) {
-              try { handleSdk(message, true); }
-              catch (error) { renderFailures++; console.error('[chat] failed to render a history message', error); }
-            }
-            if (renderFailures) conv.el.append(h('div', 'chat-notice', `${renderFailures} 条历史消息无法显示。`));
-            if (!Number.isInteger(data.batchCount) || data.batchIndex >= data.batchCount - 1) conv.turn = null;
-          });
-        } finally {
-          if (Number.isInteger(data.batchIndex)) {
-            setTimeout(() => {
-              if (sourceSocket?.readyState === WebSocket.OPEN) sourceSocket.send(JSON.stringify({ type: 'history_ack', batchIndex: data.batchIndex }));
-            }, 0);
-          }
-        }
+        withView(conv, () => {
+          if (data.error) notice(data.error, 'error');
+          renderMessages(data.messages || []); conv.turn = null;
+        });
+        setBefore(conv, data.before);
         break;
       case 'synced':
         conv.synced = true; conv.complete = true; conv.connecting = false; conv.cursor = Math.max(conv.cursor, data.cursor || 0); conv.loaded = true;
         withView(conv, () => {
           if (!conv.state || conv.state.activity === 'idle') for (const card of conv.tools.values()) if (['running', 'pending'].includes(card.dataset.state)) setToolState(card, 'unknown', '未完成');
-          if (!conv.el.querySelector('.turn, .chat-notice')) conv.el.append(emptyThread(conv));
+          if (!conv.el.querySelector('.turn, .chat-notice, .history-more')) conv.el.append(emptyThread(conv));
           renderOutbox(conv);
         });
         flushOutbox(conv);
-        if (visible) { connection('已连接', 'green'); updateBanners(); scrollToBottom(false); }
+        if (visible) { connection('已连接', 'green'); updateBanners(); scrollToBottom(false); loadOlderIfNear(); }
         break;
       case 'state': applyState(conv, data.state || {}, false); break;
       case 'catalog': setCatalog(data.catalog); break;
@@ -388,7 +376,73 @@ const ChatUI = (() => {
   function resetThread(conv) {
     conv.el.replaceChildren(); conv.turn = null; conv.queuedTurns = []; conv.stream = null;
     conv.msgBlocks.clear(); conv.tools.clear(); conv.permissions.clear(); conv.cursor = 0;
+    conv.before = null; conv.more = null; conv.older = null;
     if (conv === V) { conv.stick = true; updateJump(); }
+  }
+  /* ───────── older history: one page at a time, when the reader gets near the top ───────── */
+  function renderMessages(messages) {
+    let failures = 0;
+    for (const message of messages) {
+      try { handleSdk(message, true); }
+      catch (error) { failures++; console.error('[chat] failed to render a history message', error); }
+    }
+    if (failures) C.el.append(h('div', 'chat-notice', `${failures} 条历史消息无法显示。`));
+  }
+  function setBefore(conv, before) {
+    conv.before = Number.isInteger(before) ? before : null;
+    if (conv.before === null) { conv.more?.remove(); conv.more = null; return; }
+    if (!conv.more) {
+      conv.more = h('button', 'history-more'); conv.more.type = 'button';
+      conv.more.addEventListener('click', () => loadOlder(conv));
+      conv.el.prepend(conv.more);
+    }
+    conv.more.textContent = '加载更早的消息'; conv.more.disabled = false; conv.more.classList.remove('failed');
+  }
+  function loadOlderIfNear() {
+    if (V?.synced && V.more && !V.more.classList.contains('failed') && els.scroll.clientHeight && els.scroll.scrollTop < 600) loadOlder(V);
+  }
+  async function loadOlder(conv) {
+    if (conv.older || conv.before === null) return;
+    const request = conv.older = {}; const more = conv.more;
+    more.disabled = true; more.classList.remove('failed'); more.textContent = '正在加载更早的消息…';
+    try {
+      const data = await api(`/api/sessions/${conv.id}/messages?before=${conv.before}`);
+      if (conv.older !== request) return;   // the view was reloaded meanwhile
+      conv.older = null;
+      // Hidden view: its reading position cannot be kept. Asked again when it is on screen.
+      if (conv !== V) { setBefore(conv, conv.before); return; }
+      prependHistory(conv, data.messages || [], data.before);
+      loadOlderIfNear();
+    } catch (error) {
+      if (conv.older !== request) return;
+      conv.older = null; more.disabled = false; more.classList.add('failed'); more.textContent = '加载失败，点这里重试'; more.title = error.message;
+    }
+  }
+  // Rendered apart from the live view, then put above it; what the reader is looking at does not move.
+  function prependHistory(conv, messages, before) {
+    const part = { el: h('div'), turn: null, queuedTurns: [], stream: null, msgBlocks: new Map(), tools: new Map(), permissions: new Map(), goal: null, state: null };
+    withView(part, () => {
+      renderMessages(messages);
+      for (const card of part.tools.values()) if (['running', 'pending'].includes(card.dataset.state)) setToolState(card, 'unknown', '未完成');
+    });
+    const next = conv.more.nextElementSibling; let anchor = next;
+    const insert = () => { conv.more.after(...part.el.childNodes); setBefore(conv, before); };
+    const last = part.el.lastElementChild;
+    if (last?.classList.contains('turn') && next?.classList.contains('turn') && !next.querySelector(':scope > .msg-user')) {
+      // The page border fell inside a turn: join its two halves.
+      const into = next.querySelector(':scope > .msg-assistant'); anchor = into.firstElementChild || next;
+      const top = anchor.getBoundingClientRect().top;
+      into.prepend(...last.querySelector(':scope > .msg-assistant').childNodes);
+      const question = last.querySelector(':scope > .msg-user'); if (question) next.prepend(question);
+      last.remove(); keepPlace(anchor, top, insert);
+    } else keepPlace(anchor, anchor?.getBoundingClientRect().top, insert);
+    for (const [id, card] of part.tools) if (!conv.tools.has(id)) conv.tools.set(id, card);
+  }
+  function keepPlace(anchor, top, insert) {
+    els.scroll.style.overflowAnchor = 'none';   // or the browser would correct the position a second time
+    insert();
+    if (anchor) els.scroll.scrollTop += anchor.getBoundingClientRect().top - top;
+    requestAnimationFrame(() => requestAnimationFrame(() => { els.scroll.style.overflowAnchor = ''; }));
   }
   function emptyThread(conv) {
     const node = h('div', 'chat-empty');
@@ -703,7 +757,8 @@ const ChatUI = (() => {
     output.replaceChildren();
     if (text && card.dataset.tool !== 'TodoWrite') {
       const pre = h('pre', 'tool-result' + (block.is_error ? ' error' : ''));
-      pre.textContent = text.length > 12000 ? text.slice(0, 12000) + `\n…（共 ${text.length.toLocaleString()} 字符，已截断显示）` : text;
+      const length = block.full_length || text.length;   // the server already cuts long output
+      pre.textContent = length > 12000 ? text.slice(0, 12000) + `\n…（共 ${length.toLocaleString()} 字符，已截断显示）` : text;
       output.append(h('div', 'tool-output-label', block.is_error ? '错误信息' : '输出'), pre); output.classList.remove('hidden');
     }
     if (block.is_error && !denied) { card.querySelector('.tool-body').classList.remove('hidden'); card.classList.add('open'); card.querySelector('.tool-head').setAttribute('aria-expanded', 'true'); }
@@ -1414,7 +1469,7 @@ const ChatUI = (() => {
     els.scroll.addEventListener('scroll', () => {
       if (!V) return;
       V.stick = els.scroll.scrollHeight - els.scroll.scrollTop - els.scroll.clientHeight < 80;
-      V.scrollTop = els.scroll.scrollTop; updateJump();
+      V.scrollTop = els.scroll.scrollTop; updateJump(); loadOlderIfNear();
     });
     q('#chat-jump').addEventListener('click', () => { if (!V) return; V.stick = true; scrollToBottom(true); updateJump(); });
     q('#goal-clear').addEventListener('click', () => {

@@ -124,6 +124,9 @@
 .turn-meta.stopped{color:var(--muted)}
 .turn-meta.error{color:var(--danger)}
 .chat-notice{margin:10px 0;padding:8px 12px;border-radius:10px;font-size:13px;color:var(--muted);background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.history-more{display:block;margin:4px auto 14px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-size:13px}
+.history-more:hover:not(:disabled){color:var(--text);border-color:var(--line-strong)}
+.history-more.failed{color:#f2b5a9;border-color:rgba(236,143,128,.3)}
 .chat-notice.warn{color:#e1c99f;border-color:rgba(216,180,124,.3);background:rgba(216,180,124,.07)}
 .chat-notice.error{color:#f2b5a9;border-color:rgba(236,143,128,.3);background:var(--danger-soft)}
 .typing{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-size:13.5px;color:var(--muted)}

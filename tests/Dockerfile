@@ -10,4 +10,4 @@ USER node
 COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci --foreground-scripts
 COPY --chown=node:node . .
-CMD ["sh", "-c", "npm run check && npm run test:unit && npm run test:server && npm run test:nas"]
+CMD ["sh", "-c", "npm run check && npm run test:unit && npm run test:server && npm run test:history && npm run test:nas"]

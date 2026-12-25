@@ -172,7 +172,7 @@ const server = http.createServer(async (req, res) => {
     const stat = await fs.stat(filename);
     if (!stat.isFile()) return json(res, 404, { error: '页面不存在。' });
     const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
-    res.writeHead(200, { 'Content-Type': mime[path.extname(filename)] || 'application/octet-stream', 'Content-Length': stat.size });
+    res.writeHead(200, { 'Content-Type': mime[path.extname(filename)] || 'application/octet-stream', 'Content-Length': stat.size, 'Cache-Control': 'no-store' });
     if (req.method === 'HEAD') return res.end();
     const stream = createReadStream(filename); stream.on('error', () => res.destroy()); stream.pipe(res);
   } catch (error) { if (!res.headersSent) json(res, error.code === 'ENOENT' ? 404 : 500, { error: '操作失败，请稍后重试。' }); else res.destroy(); }

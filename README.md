@@ -140,6 +140,7 @@ npm start
 npm run check
 npm run test:unit
 npm run test:server
+npm run test:history # 长对话分页（假 Claude CLI，不访问模型）
 npm run test:nas     # 全链路，使用临时文件夹和本地假 WebDAV
 npm run test:linux   # 在 Linux 容器里跑以上全部
 npm run test:docker  # 启动真实容器，核对网络、挂载、权限和同步；加 -- all 也测 WebDAV

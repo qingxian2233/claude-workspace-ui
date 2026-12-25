@@ -26,6 +26,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { promises as fsp } from 'node:fs';
+import { readPage, slimMessage } from './chat-history.mjs';
 
 export const CHAT_PERMISSION_MODES = ['default', 'acceptEdits', 'plan', 'auto', 'dontAsk'];
 // Per-conversation thinking effort (session-only flag layer, so 'max' is allowed here).
@@ -41,7 +42,7 @@ export class ChatError extends Error {
 }
 
 export function createChatBridge({ root, resolvePath, claudePath = '/usr/local/bin/claude', homeDir = os.homedir(),
-  idleMs = 20 * 60_000, maxProcesses = 6, maxImageBytes = 5 * 1024 * 1024, maxBufferBytes = 8 * 1024 * 1024,
+  idleMs = 20 * 60_000, maxProcesses = 6, maxImageBytes = 5 * 1024 * 1024, maxBufferBytes = 512 * 1024,
   controlTimeoutMs = 15_000, initTimeoutMs = 30_000, stopGraceMs = 5_000, killWaitMs = 3_000,
   versionTimeoutMs = 30_000, versionRetryMs = [5_000, 10_000, 30_000, 60_000], log = (...args) => console.error(...args),
   spawnImpl = nodeSpawn, procDir = '/proc', terminalAlive = async () => false, configDir,
@@ -173,7 +174,7 @@ export function createChatBridge({ root, resolvePath, claudePath = '/usr/local/b
       this.events = []; this.eventsBytes = 0; this.baseSeq = this.seq; this.baseOffset = offset;
     }
     compactStream() {
-      // A finished turn no longer needs token deltas: the complete assistant messages are kept.
+      // Finished messages no longer need token deltas: the complete assistant messages are kept.
       const kept = this.events.filter(event => event.kind !== 'stream');
       this.events = kept; this.eventsBytes = kept.reduce((sum, event) => sum + event.text.length, 0);
     }
@@ -424,7 +425,9 @@ export function createChatBridge({ root, resolvePath, claudePath = '/usr/local/b
         else if (/^(Goal (cleared|achieved)|No goal set)/.test(text)) this.goal = null;
       }
       if (message.type === 'user' && message.isReplay && message.uuid) this.accepted.set(message.uuid, Date.now());
-      if (FORWARD_TYPES.has(message.type)) this.emit({ type: 'sdk', message }, message.type === 'stream_event' ? 'stream' : 'other');
+      if (FORWARD_TYPES.has(message.type)) this.emit({ type: 'sdk', message: slimMessage(message) }, message.type === 'stream_event' || message.type === 'tool_progress' ? 'stream' : 'other');
+      // The complete message was sent before this: a page opened later in a long turn does not need its deltas.
+      if (message.type === 'stream_event' && message.event?.type === 'message_stop' && !message.parent_tool_use_id) this.compactStream();
       if (message.type === 'result') this.onResult(message);
     }
     onResult(message) {
@@ -721,34 +724,25 @@ export function createChatBridge({ root, resolvePath, claudePath = '/usr/local/b
     if (/^<(local-command-caveat|system-reminder|command-message)/.test(content.trim())) return null;
     return content;
   }
-  async function readTranscript(id, { limit = 400, until = Infinity } = {}) {
-    const file = await findTranscript(id);
-    if (!file) return { messages: [], truncated: false };
-    let raw;
-    if (Number.isFinite(until)) {
-      const handle = await fsp.open(file, 'r');
-      try { const buffer = Buffer.alloc(until); const { bytesRead } = await handle.read(buffer, 0, until, 0); raw = buffer.subarray(0, bytesRead).toString('utf8'); }
-      finally { await handle.close(); }
-    } else raw = await fsp.readFile(file, 'utf8');
-    const messages = [];
-    for (const line of raw.split('\n')) {
-      if (!line.trim()) continue;
-      let entry; try { entry = JSON.parse(line); } catch { continue; }
-      if (entry.isSidechain) continue;
-      if (entry.type === 'system' && entry.subtype === 'local_command' && typeof entry.content === 'string') {
-        const out = /<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/.exec(entry.content);
-        if (out && out[1].trim()) messages.push({ type: 'assistant', message: { id: entry.uuid, role: 'assistant', content: [{ type: 'text', text: out[1].trim() }] }, parent_tool_use_id: null });
-        continue;
-      }
-      if (entry.type !== 'user' && entry.type !== 'assistant') continue;
-      if (entry.isMeta) continue;
-      let content = entry.message?.content;
-      if (entry.type === 'user' && typeof content === 'string') { content = displayText(content); if (content === null) continue; }
-      if (entry.type === 'user' && Array.isArray(content) && content.length === 1 && /^\[Request interrupted by user/.test(content[0]?.text || '')) continue;
-      messages.push({ type: entry.type, uuid: entry.uuid, parent_tool_use_id: null, tool_use_result: entry.toolUseResult,
-        message: { id: entry.message?.id, role: entry.message?.role, model: entry.message?.model, content } });
+  // A transcript entry as the SDK message the page would have received live, or null when it is not shown.
+  function entryMessage(entry) {
+    if (entry.isSidechain) return null;
+    if (entry.type === 'system' && entry.subtype === 'local_command' && typeof entry.content === 'string') {
+      const out = /<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/.exec(entry.content);
+      return out && out[1].trim() ? { type: 'assistant', message: { id: entry.uuid, role: 'assistant', content: [{ type: 'text', text: out[1].trim() }] }, parent_tool_use_id: null } : null;
     }
-    return { messages: messages.slice(-limit), truncated: messages.length > limit };
+    if ((entry.type !== 'user' && entry.type !== 'assistant') || entry.isMeta) return null;
+    let content = entry.message?.content;
+    if (entry.type === 'user' && typeof content === 'string') { content = displayText(content); if (content === null) return null; }
+    if (entry.type === 'user' && Array.isArray(content) && content.length === 1 && /^\[Request interrupted by user/.test(content[0]?.text || '')) return null;
+    return { type: entry.type, uuid: entry.uuid, parent_tool_use_id: null, tool_use_result: entry.toolUseResult,
+      message: { id: entry.message?.id, role: entry.message?.role, model: entry.message?.model, content } };
+  }
+  // One page of history (chat-history.mjs): the newest before `before`. With `exact`, null for a cursor that is not a line start.
+  async function readTranscript(id, { before = Infinity, exact = false } = {}) {
+    const file = await findTranscript(id);
+    if (!file) return { messages: [], before: null, truncated: false };
+    return readPage(file, { before, exact, toMessage: entryMessage });
   }
   async function listTranscripts(limit = 80) {
     const rows = [];
@@ -812,8 +806,8 @@ export function createChatBridge({ root, resolvePath, claudePath = '/usr/local/b
       for (let attempt = 0; attempt < 5; attempt++) {
         const base = { offset: runtime.baseOffset, seq: runtime.baseSeq };
         let history;
-        try { history = await readTranscript(runtime.tid, { until: base.offset }); }
-        catch (error) { history = { messages: [], truncated: false, error: error.message }; }
+        try { history = await readTranscript(runtime.tid, { before: base.offset }); }
+        catch (error) { log(`[chat] reading the history failed: ${error.message}`); history = { messages: [], before: null, truncated: false, error: '读取历史失败。' }; }
         if (base.offset !== runtime.baseOffset || base.seq !== runtime.baseSeq) continue;
         if (ws.readyState !== 1) return;
         sendRaw(client, JSON.stringify({ type: 'history', epoch: runtime.epoch, ...history }));

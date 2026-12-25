@@ -64,4 +64,8 @@ Only for a folder of this machine, and only if the inbox volume is mounted; othe
 
 ## Reconnecting
 
-Chat reconnects are unchanged: the page sends its last `epoch` and `after` cursor, and the bridge replays only the missing events. The full history is sent only when that cursor is no longer valid, for example after the workspace restarted.
+On reconnect the page sends its last `epoch` and `after` cursor, and the bridge replays only the missing events. The full history is sent only when that cursor is no longer valid, for example after the workspace restarted.
+
+A full history is one `history` frame with the newest page only: `{ messages, before, truncated }`, about 128 KB. `GET /api/sessions/{id}/messages?before=<n>` returns the next older page in the same form; `before` is `null` at the beginning. The cursor is a byte offset in the transcript: values not handed out by the server answer `400` or `409`. A page never separates a tool call from its result.
+
+Messages carry only what the page displays, in history and live (`backend/chat-history.mjs`): image data, `toolUseResult`, thinking signatures and hidden text are left out, tool output is cut at 12000 characters with `full_length` giving its length. The transcript itself is not changed.

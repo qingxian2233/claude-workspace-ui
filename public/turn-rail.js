@@ -34,7 +34,7 @@ const TurnRail = (() => {
   }
   function render() {
     const list = q('#turn-rail-list'); list.replaceChildren();
-    const truncated = Boolean(q('#chat-thread .chat-notice'));
+    const truncated = Boolean(q('#chat-thread .history-more'));
     q('#turn-rail-count').textContent = `${ui.items.length} 轮` + (truncated ? ' · 更早的未加载' : '');
     ui.items.forEach((item, index) => {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'turn-rail-item' + (item.pending ? ' pending' : '');
