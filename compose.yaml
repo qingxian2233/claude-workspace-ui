@@ -38,7 +38,7 @@ services:
       dockerfile: Dockerfile
       target: workspace
       args:
-        CLAUDE_CODE_VERSION: ${CLAUDE_CODE_VERSION:-2.1.316}
+        CLAUDE_CODE_VERSION: ${CLAUDE_CODE_VERSION:-2.1.355}
         DEBIAN_MIRROR: ${DEBIAN_MIRROR:-}
     container_name: claude-workspace
     restart: unless-stopped
@@ -52,7 +52,7 @@ services:
     environment: &workspace-environment
       WEB_ACCOUNT_NAME: ${WEB_ACCOUNT_NAME:-owner}
       WEB_HOST_LABEL: ${WEB_HOST_LABEL:-claude-workspace}
-      WEB_CLAUDE_VERSION: ${CLAUDE_CODE_VERSION:-2.1.316}
+      WEB_CLAUDE_VERSION: ${CLAUDE_CODE_VERSION:-2.1.355}
       WEB_NETWORK: proxy
       WEB_STATE_DIR: /home/node/.claude-web
       WEB_SOCKET: /run/claude-web/http.sock

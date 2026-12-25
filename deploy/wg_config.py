@@ -101,7 +101,7 @@ def write_env(profile, output):
     data = (
         "COMPOSE_PROJECT_NAME=claude-workspace\n"
         "WEB_PORT=18160\n"
-        "CLAUDE_CODE_VERSION=2.1.316\n"
+        "CLAUDE_CODE_VERSION=2.1.355\n"
         "WEB_ACCOUNT_NAME=owner\n"
         "WEB_HOST_LABEL=claude-workspace\n"
         f"EGRESS_TUNNEL_ADDRESS={profile['local_address']}\n"

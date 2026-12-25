@@ -19,7 +19,7 @@ RUN if [ -n "$DEBIAN_MIRROR" ]; then sed -Ei "s|https?://deb.debian.org|$DEBIAN_
     && rm -rf /var/lib/apt/lists/*
 COPY --from=workspace-deps /opt/claude-workspace/node_modules ./node_modules
 COPY package.json ./
-ARG CLAUDE_CODE_VERSION=2.1.316
+ARG CLAUDE_CODE_VERSION=2.1.355
 RUN npm install --global --foreground-scripts --allow-scripts=@anthropic-ai/claude-code "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
 COPY backend/ ./backend/
 # Only the path and version checks of the exchange folder, shared with the sync service.
