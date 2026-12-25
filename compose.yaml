@@ -1,5 +1,37 @@
+x-nas: &nas
+  image: claude-workspace-nas-sync:local
+  build:
+    context: .
+    dockerfile: Dockerfile.nas
+    args:
+      DEBIAN_MIRROR: ${DEBIAN_MIRROR:-}
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  healthcheck:
+    test: [CMD, node, /opt/claude-nas-sync/health.mjs]
+    interval: 15s
+    timeout: 5s
+    retries: 3
+    start_period: 10s
+  init: true
+  stop_grace_period: 15s
+  pids_limit: 64
+  cpus: 0.5
+  mem_limit: 256m
+  logging:
+    driver: json-file
+    options:
+      max-size: 5m
+      max-file: "2"
+x-nas-limits: &nas-limits
+  NAS_MAX_FILE_MB: ${NAS_MAX_FILE_MB:-2048}
+  NAS_MAX_TASK_MB: ${NAS_MAX_TASK_MB:-10240}
+  NAS_MAX_TASK_FILES: ${NAS_MAX_TASK_FILES:-500}
+
 services:
-  workspace:
+  workspace: &workspace
     image: claude-workspace:local
     build:
       context: .
@@ -7,6 +39,7 @@ services:
       target: workspace
       args:
         CLAUDE_CODE_VERSION: ${CLAUDE_CODE_VERSION:-2.1.316}
+        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-}
     container_name: claude-workspace
     restart: unless-stopped
     network_mode: none
@@ -16,7 +49,7 @@ services:
     tmpfs:
       - /tmp:rw,nosuid,nodev,mode=1777,size=512m
       - /run:rw,nosuid,nodev,mode=0755,size=32m
-    environment:
+    environment: &workspace-environment
       WEB_ACCOUNT_NAME: ${WEB_ACCOUNT_NAME:-owner}
       WEB_HOST_LABEL: ${WEB_HOST_LABEL:-claude-workspace}
       WEB_CLAUDE_VERSION: ${CLAUDE_CODE_VERSION:-2.1.316}
@@ -35,10 +68,12 @@ services:
       no_proxy: localhost,127.0.0.1,::1
     volumes:
       - workspace_data:/workspace
+      - nas_exchange:/workspace/exchange
+      - nas_inbox:/workspace/inbox:ro
       - claude_config:/home/node/.claude
       - workspace_state:/home/node/.claude-web
       - claude_http:/run/claude-web
-      - egress_socket:/run/claude-egress
+      - egress_socket:/run/claude-egress:ro
     depends_on:
       egress:
         condition: service_healthy
@@ -105,7 +140,7 @@ services:
         max-size: 5m
         max-file: "2"
 
-  gateway:
+  gateway: &gateway
     image: claude-workspace-gateway:local
     build:
       context: .
@@ -123,6 +158,7 @@ services:
       - "127.0.0.1:${WEB_PORT:-18160}:8080"
     volumes:
       - claude_http:/run/claude-web:ro
+      - nas_http:/run/nas-sync:ro
     networks: [local_ingress]
     depends_on:
       workspace:
@@ -137,15 +173,176 @@ services:
     pids_limit: 64
     mem_limit: 128m
 
+  # Optional (`./deploy.sh add-account`): a second person's own workspace, with their own files, Claude login,
+  # web key, port and NAS folder. It shares the egress service with the first one and nothing else.
+  workspace-2:
+    <<: *workspace
+    container_name: claude-workspace-2
+    profiles: [second]
+    environment:
+      <<: *workspace-environment
+      WEB_ACCOUNT_NAME: ${WEB_ACCOUNT_NAME_2:-second}
+    volumes:
+      - workspace_data_2:/workspace
+      - nas_exchange_2:/workspace/exchange
+      - nas_inbox_2:/workspace/inbox:ro
+      - claude_config_2:/home/node/.claude
+      - workspace_state_2:/home/node/.claude-web
+      - claude_http_2:/run/claude-web
+      - egress_socket:/run/claude-egress:ro
+
+  gateway-2:
+    <<: *gateway
+    container_name: claude-workspace-gateway-2
+    profiles: [second]
+    ports:
+      - "127.0.0.1:${WEB_PORT_2:-18161}:8080"
+    volumes:
+      - claude_http_2:/run/claude-web:ro
+      - nas_http_2:/run/nas-sync:ro
+    depends_on:
+      workspace-2:
+        condition: service_healthy
+
+  workspace-3:
+    <<: *workspace
+    container_name: claude-workspace-3
+    profiles: [third]
+    environment:
+      <<: *workspace-environment
+      WEB_ACCOUNT_NAME: ${WEB_ACCOUNT_NAME_3:-third}
+    volumes:
+      - workspace_data_3:/workspace
+      - nas_exchange_3:/workspace/exchange
+      - nas_inbox_3:/workspace/inbox:ro
+      - claude_config_3:/home/node/.claude
+      - workspace_state_3:/home/node/.claude-web
+      - claude_http_3:/run/claude-web
+      - egress_socket:/run/claude-egress:ro
+
+  gateway-3:
+    <<: *gateway
+    container_name: claude-workspace-gateway-3
+    profiles: [third]
+    ports:
+      - "127.0.0.1:${WEB_PORT_3:-18162}:8080"
+    volumes:
+      - claude_http_3:/run/claude-web:ro
+      - nas_http_3:/run/nas-sync:ro
+    depends_on:
+      workspace-3:
+        condition: service_healthy
+
+  # Optional (`./deploy.sh nas-init /shared/folder`): copies confirmed files from each account's exchange folder
+  # (read-only here) to that account's folder on this machine, and files the user picks there to the account's
+  # inbox, which its workspace can only read. No network, no privileges, no secrets.
+  nas-sync:
+    <<: *nas
+    profiles: [nas]
+    container_name: claude-workspace-nas-sync
+    user: "1000:1000"
+    network_mode: none
+    entrypoint: [node, /opt/claude-nas-sync/server.mjs]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,mode=1777,size=8m
+    environment:
+      <<: *nas-limits
+      NAS_MODE: folder
+      NAS_ACCOUNT_1: ${WEB_ACCOUNT_NAME:-owner}
+      NAS_FOLDER_1: ${NAS_FOLDER_1:-}
+      NAS_ACCOUNT_2: ${WEB_ACCOUNT_NAME_2:-}
+      NAS_FOLDER_2: ${NAS_FOLDER_2:-}
+      NAS_ACCOUNT_3: ${WEB_ACCOUNT_NAME_3:-}
+      NAS_FOLDER_3: ${NAS_FOLDER_3:-}
+    volumes:
+      - nas_exchange:/exchange/1:ro
+      - nas_exchange_2:/exchange/2:ro
+      - nas_exchange_3:/exchange/3:ro
+      - ${NAS_FOLDER_1:-nas_unused}:/library/1
+      - nas_inbox:/inbox/1
+      - ${NAS_FOLDER_2:-nas_unused}:/library/2
+      - nas_inbox_2:/inbox/2
+      - ${NAS_FOLDER_3:-nas_unused}:/library/3
+      - nas_inbox_3:/inbox/3
+      - nas_state:/state
+      - nas_http:/run/nas-sync/1
+      - nas_http_2:/run/nas-sync/2
+      - nas_http_3:/run/nas-sync/3
+
+  # Instead of nas-sync, for a NAS on another machine (`./deploy.sh nas-init https://...`): the same service over
+  # WebDAV, and the only container that can reach that NAS. Never run both: they share the sockets.
+  nas-sync-webdav:
+    <<: *nas
+    profiles: [nas-webdav]
+    container_name: claude-workspace-nas-webdav
+    user: "0:0"
+    cap_add: [NET_ADMIN, SETUID, SETGID]
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+      net.ipv6.conf.default.disable_ipv6: "1"
+    tmpfs:
+      - /run:rw,nosuid,nodev,noexec,mode=0755,size=8m
+      - /tmp:rw,nosuid,nodev,noexec,mode=1777,size=8m
+    environment:
+      <<: *nas-limits
+      NAS_MODE: webdav
+      NAS_WEBDAV_URL: ${NAS_WEBDAV_URL:-}
+      NAS_IPS: ${NAS_IPS:-}
+      NAS_ACCOUNT_1: ${WEB_ACCOUNT_NAME:-owner}
+      NAS_REMOTE_DIR_1: ${NAS_REMOTE_DIR_1:-}
+      NAS_ACCOUNT_2: ${WEB_ACCOUNT_NAME_2:-}
+      NAS_REMOTE_DIR_2: ${NAS_REMOTE_DIR_2:-}
+      NAS_ACCOUNT_3: ${WEB_ACCOUNT_NAME_3:-}
+      NAS_REMOTE_DIR_3: ${NAS_REMOTE_DIR_3:-}
+    secrets: [nas_cred_key, nas_ca]
+    volumes:
+      - nas_exchange:/exchange/1:ro
+      - nas_exchange_2:/exchange/2:ro
+      - nas_exchange_3:/exchange/3:ro
+      - nas_state:/state
+      - nas_http:/run/nas-sync/1
+      - nas_http_2:/run/nas-sync/2
+      - nas_http_3:/run/nas-sync/3
+    networks: [nas_uplink]
+
 volumes:
   workspace_data:
   claude_config:
   workspace_state:
   claude_http:
   egress_socket:
+  nas_exchange:
+  nas_inbox:
+  nas_state:
+  nas_http:
+  workspace_data_2:
+  claude_config_2:
+  workspace_state_2:
+  claude_http_2:
+  nas_exchange_2:
+  nas_inbox_2:
+  nas_http_2:
+  workspace_data_3:
+  claude_config_3:
+  workspace_state_3:
+  claude_http_3:
+  nas_exchange_3:
+  nas_inbox_3:
+  nas_http_3:
+  nas_unused:   # stands in for the folder of an account that does not exist
 
 networks:
   local_ingress:
-    internal: true
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
   egress_uplink:
     driver: bridge
+  nas_uplink:
+    driver: bridge
+
+secrets:
+  nas_cred_key:
+    file: ./secrets/nas-cred-key
+  nas_ca:
+    file: ./secrets/nas-ca.pem

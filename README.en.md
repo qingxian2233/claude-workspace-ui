@@ -1,6 +1,6 @@
 # Claude Workspace
 
-A self-hosted web workspace for **one operator per instance**. It combines structured Claude Code conversations, a browser terminal, project files, settings, persistent sessions, and isolated proxy egress. The operator signs in to the official Claude Code CLI with their own Claude subscription account. Do not use an instance as a multi-user service or share subscription credentials.
+A self-hosted web workspace for **one operator per workspace container**. It combines structured Claude Code conversations, a browser terminal, project files, settings, persistent sessions, and isolated proxy egress. The operator signs in to the official Claude Code CLI with their own Claude subscription account. Do not use an instance as a multi-user service or share subscription credentials.
 
 This independent community project is not affiliated with or endorsed by Anthropic. Claude Code and Claude are Anthropic trademarks or product names. Follow the current terms that apply to your account and deployment.
 
@@ -45,6 +45,8 @@ ssh -N -L 18160:127.0.0.1:18160 your-user@your-server
 
 Then open `http://127.0.0.1:18160/`, enter `owner` as the default web account, and paste the key from `./deploy.sh key`. Do not share the key.
 
+Alternatively use the Windows/macOS client, which keeps the page on the user's own computer and sends only API and terminal traffic through SSH. `npm run build:client` creates `dist/claude-workspace-client.zip`; unpack it and run the start script. Build it again after changing `public/`.
+
 Useful commands:
 
 ```sh
@@ -55,6 +57,21 @@ Useful commands:
 ```
 
 `down` leaves Docker volumes intact. The file panel can edit, download, and export files inside the workspace.
+
+## NAS sync (optional)
+
+Copies files you select from `/workspace/exchange` to a shared folder of this machine, one subfolder per account, only after you press the confirm button. AList can show that folder as local storage. It runs as a separate `nas-sync` container without any network; the workspace keeps `network_mode: none` and cannot reach the target.
+
+```sh
+sudo ./deploy.sh nas-init /mnt/nas/public
+./deploy.sh up
+```
+
+A marker file proves that the right disk is mounted; without it nothing is written. A file synced again after a change replaces its previous version, which moves to `.history`. Files that someone else put there or changed are reported as conflicts and never overwritten. The other tab of the sync window copies files you select in your NAS folder to `/workspace/inbox`, which the workspace can only read. No sync to the NAS can start while a chat turn is running. Synced files move from the outbox to `exchange/.synced` and are never deleted automatically; the sync window lists them with their size and lets you restore them. To free space, stop all conversations and terminal programs, delete `exchange/.synced` in the file sidebar, then empty the trash. If AList has no password, everyone who can open its address can read all synced files.
+
+For a NAS on another machine, use WebDAV instead: `./deploy.sh nas-init https://nas.example.com:5245/dav 192.168.1.5`, with a dedicated low-privilege AList account entered under Settings → NAS sync. The addresses are pinned. A host name with several addresses needs `--pin-all`; one behind Cloudflare's proxy is refused unless you accept the limits with `--cloudflare`. `./deploy.sh nas-check` reports DNS changes. `./deploy.sh add-account <name> [port]` adds a second person's separate workspace with its own folder.
+
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#nas-sync-optional).
 
 ## Verify the egress boundary
 

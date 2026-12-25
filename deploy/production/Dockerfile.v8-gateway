@@ -1,0 +1,5 @@
+FROM claude-research:v8-1.6.1
+USER root
+COPY --chown=node:node deploy/production/account-gateway.base.mjs /opt/claude-workspace/account-gateway.mjs
+USER node
+ENTRYPOINT ["node", "/opt/claude-workspace/account-gateway.mjs"]

@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/chat.css">
   <link rel="stylesheet" href="/settings.css">
   <link rel="stylesheet" href="/files.css">
+  <link rel="stylesheet" href="/nas.css">
   <script defer src="/vendor/xterm.js"></script>
   <script defer src="/vendor/addon-fit.js"></script>
   <script defer src="/vendor/addon-web-links.js"></script>
@@ -21,6 +22,7 @@
   <script defer src="/turn-rail.js"></script>
   <script defer src="/settings.js"></script>
   <script defer src="/files.js"></script>
+  <script defer src="/nas.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
@@ -134,7 +136,7 @@
       </section>
       <section class="files-section" aria-label="项目文件">
         <div class="file-export-tools"><button class="secondary small" id="open-file-export"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>按路径导出文件</button><button class="secondary small" id="open-exports" title="已导出文件">已导出 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></button></div>
-        <div class="section-heading"><span>项目文件</span><div class="file-actions"><button class="icon-button" id="new-file" title="新建文件" aria-label="新建文件"><svg class="icon" aria-hidden="true"><use href="#i-file-plus"/></svg></button><button class="icon-button" id="new-folder" title="新建文件夹" aria-label="新建文件夹"><svg class="icon" aria-hidden="true"><use href="#i-folder-plus"/></svg></button><button class="icon-button" id="upload-button" title="上传文件" aria-label="上传文件"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></button><button class="icon-button" id="refresh-files" title="刷新文件" aria-label="刷新文件"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button><button class="icon-button" id="open-trash" title="回收站" aria-label="回收站"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button></div></div>
+        <div class="section-heading"><span>项目文件</span><div class="file-actions"><button class="icon-button" id="new-file" title="新建文件" aria-label="新建文件"><svg class="icon" aria-hidden="true"><use href="#i-file-plus"/></svg></button><button class="icon-button" id="new-folder" title="新建文件夹" aria-label="新建文件夹"><svg class="icon" aria-hidden="true"><use href="#i-folder-plus"/></svg></button><button class="icon-button" id="upload-button" title="上传文件" aria-label="上传文件"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></button><button class="icon-button" id="refresh-files" title="刷新文件" aria-label="刷新文件"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button><button class="icon-button nas-button hidden" id="open-nas-sync" title="NAS 同步" aria-label="NAS 同步"><svg class="icon" aria-hidden="true"><use href="#i-server"/></svg><span class="nas-badge hidden" id="nas-badge" aria-hidden="true"></span></button><button class="icon-button" id="open-trash" title="回收站" aria-label="回收站"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button></div></div>
         <div class="file-path"><button id="parent-directory" title="上一级" aria-label="上一级"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button><button id="home-directory" title="返回项目根目录">workspace</button><span id="directory-path"></span></div>
         <div class="session-search file-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="file-filter" class="file-filter" placeholder="筛选当前文件夹…" aria-label="筛选当前文件夹"></div>
         <div id="file-list" class="file-list"></div>
@@ -238,6 +240,7 @@
       <button type="button" data-settings-tab="claude"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>模型与思考</span></button>
       <button type="button" data-settings-tab="config"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>Claude Code 配置</span></button>
       <button type="button" data-settings-tab="panels"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg><span>面板</span></button>
+      <button type="button" data-settings-tab="nas"><svg class="icon" aria-hidden="true"><use href="#i-server"/></svg><span>NAS 同步</span></button>
       <button type="button" data-settings-tab="about"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>关于</span></button>
     </nav>
     <div class="settings-main"><button class="icon-button settings-close" type="button" data-close-dialog aria-label="关闭设置"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
@@ -246,11 +249,13 @@
       <section class="settings-panel" data-settings-panel="claude" aria-label="模型与思考"></section>
       <section class="settings-panel" data-settings-panel="config" aria-label="Claude Code 配置"></section>
       <section class="settings-panel" data-settings-panel="panels" aria-label="面板"></section>
+      <section class="settings-panel" data-settings-panel="nas" aria-label="NAS 同步"></section>
       <section class="settings-panel" data-settings-panel="about" aria-label="关于"></section>
     </div></div></dialog>
   <dialog id="panel-dialog" class="panel-dialog" aria-labelledby="panel-title"><div class="dialog-heading"><h2 id="panel-title">面板</h2><div class="panel-heading-actions"><button class="icon-button" type="button" id="panel-refresh" title="刷新" aria-label="刷新面板"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button><button class="icon-button" type="button" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div></div><p id="panel-subtitle" class="panel-subtitle"></p><div id="panel-body" class="panel-body"></div></dialog>
   <div id="item-menu" class="popover item-menu hidden" role="menu" aria-label="对话操作"></div>
   <dialog id="trash-dialog" class="trash-dialog" aria-labelledby="trash-title"><div class="dialog-heading"><h2 id="trash-title">回收站 <small id="trash-count"></small></h2><button class="icon-button" id="trash-close" type="button" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><p class="trash-note">在文件栏里删除的文件和文件夹会先放到这里，可以还原到原位置。永久删除后无法恢复。</p><div id="trash-list" class="trash-list"></div><div class="trash-footer"><button class="secondary small danger-text" id="trash-empty" type="button">清空回收站</button></div></dialog>
+  <dialog id="nas-dialog" class="nas-dialog" aria-labelledby="nas-title"><div class="dialog-heading"><h2 id="nas-title">NAS 同步</h2><button class="icon-button" type="button" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="nas-tabs" class="nas-tabs hidden" role="tablist"><button type="button" role="tab" data-nas-tab="out" aria-selected="true">同步到 NAS</button><button type="button" role="tab" data-nas-tab="in" aria-selected="false">从 NAS 取</button></div><div id="nas-out"><p class="nas-note">只会同步 <code>/workspace/exchange</code> 里你勾选的文件，点“确认并同步”之后才开始。目标位置上别人放的或改过的同名文件不会被覆盖。</p><div id="nas-task" class="nas-task hidden" aria-live="polite"></div><div id="nas-marks" class="nas-marks"></div><div class="nas-list-heading"><label><input type="checkbox" id="nas-all"> 全选</label><span><button class="text-button hidden" type="button" id="nas-clean">清理已同步的文件</button> <button class="text-button" type="button" id="nas-refresh">刷新</button></span></div><div id="nas-files" class="nas-files"></div><details id="nas-held" class="nas-held hidden"><summary></summary><p>同步后从 exchange 移走的文件都留在这里，不会自动删除。要腾空间，先停下所有对话和终端里的程序，再到文件栏删除 exchange/.synced，然后清空回收站。</p><div class="nas-held-list"></div></details><label class="nas-after"><input type="checkbox" id="nas-remove" checked> 同步成功后从 exchange 里移走</label><div class="dialog-actions nas-actions"><span id="nas-selected" class="nas-selected"></span><button class="primary" type="button" id="nas-confirm" disabled>确认并同步</button></div></div><div id="nas-in" class="hidden"><p class="nas-note">先用 AList 把资料传到你的 NAS 文件夹，再在这里勾选。点“取到工作区”后会复制一份到 <code>/workspace/inbox</code>，Claude 只能读，不能改；NAS 上的原件不会动。</p><div id="nas-in-task" class="nas-task hidden" aria-live="polite"></div><input type="search" id="nas-in-filter" class="nas-filter hidden" placeholder="按文件名筛选" aria-label="按文件名筛选"><div class="nas-list-heading"><label><input type="checkbox" id="nas-in-all"> 全选还没取的</label><button class="text-button" type="button" id="nas-in-refresh">刷新</button></div><div id="nas-in-files" class="nas-files"></div><details id="nas-in-copies" class="nas-held hidden"><summary></summary><p>这些是复制过来的，移除后不影响 NAS 上的原件。<button class="text-button" type="button" id="nas-in-clear">全部移除</button></p><div class="nas-held-list"></div></details><div class="dialog-actions nas-actions"><span id="nas-in-selected" class="nas-selected"></span><button class="primary" type="button" id="nas-in-confirm" disabled>取到工作区</button></div></div></dialog>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 </body>
 </html>

@@ -22,6 +22,9 @@ jobs:
       - run: npm run check
       - run: npm run test:unit
       - run: npm run test:server
+      - run: npm run test:nas
+      - run: npm run test:client
+      - run: npm audit --audit-level=high
       - run: python3 tests/wg-config.py
       - name: Validate Compose structure
         run: |
@@ -44,6 +47,14 @@ jobs:
           PersistentKeepalive = 25
           EOF
           chmod 600 secrets/wg0.conf
+          python3 deploy/nas_config.py add-account friend --env .env
+          python3 deploy/nas_config.py init https://nas.example.test:5245/dav 192.168.1.5 --env .env --secrets secrets
           docker compose config --quiet
-      - name: Build workspace, egress, and gateway images
+          mkdir -p nas-public/owner nas-public/friend && chmod 0777 nas-public/owner nas-public/friend
+          python3 deploy/nas_config.py init-folder "$PWD/nas-public" --system-disk --env .env
+          docker compose config --quiet
+          CW_COMPOSE='docker compose' node tests/compose-boundary.mjs
+      - name: Build workspace, egress, gateway, and NAS sync images
         run: docker compose build
+      - name: Check the container boundary (network, firewall, mounts, privileges) in running containers
+        run: npm run test:docker -- all

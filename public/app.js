@@ -60,7 +60,7 @@ function showLogin() {
   if (actionResolve) finishAction(actionIsPrompt ? null : false);
   state.generation++;
   // Also on an expired session (401): settings, usage and panels of that login are dropped and their windows closed.
-  SettingsUI.stop();
+  SettingsUI.stop(); NasUI.reset();
   clearTimeout(state.reconnectTimer);
   state.socket?.close(); state.socket = null;
   state.role = 'member'; state.remoteBrowserUrl = ''; state.canUseRemoteBrowser = false;
@@ -73,7 +73,7 @@ function clearAccountView() {
   filesRefreshSeq++; filesDirectoryRequested = null;
   $('#file-export-source').value = ''; $('#file-export-result').classList.add('hidden'); exportedFile = null;
   state.active = null; state.sessions = []; state.directory = ''; state.files = []; state.tabs = [];
-  closeEvents(); SettingsUI.stop(); FilesUI.reset();
+  closeEvents(); SettingsUI.stop(); FilesUI.reset(); NasUI.reset();
   state.editorPath = null; state.editorOriginal = ''; $('#editor').value = ''; ChatUI.reset();
   $('#editor-panel').classList.add('hidden');
   $('#compose-input').value = ''; $('#browser-auth-url').value = '';
@@ -340,8 +340,10 @@ function connectEvents() {
     let data; try { data = JSON.parse(event.data); } catch { return; }
     if (data.type === 'status') {
       const session = state.sessions.find(item => item.id === data.id);
-      if (session) { session.status = { ...(session.status || {}), ...data.status }; scheduleRenderSessions(); }
+      if (session) { session.status = { ...(session.status || {}), ...data.status }; scheduleRenderSessions(); NasUI.conversationChanged(); }
     } else if (data.type === 'sessions-changed') refreshSessions().catch(() => {});
+    // hello: marks set while this page was disconnected.
+    else if (data.type === 'exchange-marks' || data.type === 'hello') NasUI.refreshMarks();
   });
   ws.addEventListener('close', () => {
     if (state.events === ws) state.events = null;
@@ -650,7 +652,7 @@ async function startApp() {
   state.tabs = accountStore.get('tabs', []);
   await Promise.all([refreshSessions(), refreshFiles(), ChatUI.init(account || 'anonymous')]);
   if (!live()) return;
-  connectEvents(); SettingsUI.start();
+  connectEvents(); SettingsUI.start(); NasUI.start();
   // Refresh returns to the conversation that was open, with its draft.
   const prior = accountStore.get('active');
   if (state.sessions.some(session => session.id === prior)) activate(prior); else showEmpty();
@@ -670,6 +672,7 @@ $('#login-form').addEventListener('submit', async event => {
 ChatUI.setup();
 SettingsUI.setup();
 FilesUI.setup();
+NasUI.setup();
 $('#new-session').addEventListener('click', newConversation);
 $('#empty-new-claude').addEventListener('click', () => openNewSession('claude'));
 for (const id of ['new-shell', 'empty-new-shell']) $('#' + id).addEventListener('click', () => createSession('shell', 'Shell', state.directory).catch(error => toast(error.message)));
@@ -858,6 +861,7 @@ function renderCommands() {
     { name: '设置', icon: 'settings', group: '设置', run: () => SettingsUI.open('general') },
     { name: '查看用量', icon: 'gauge', group: '设置', run: () => SettingsUI.open('usage') },
     { name: 'Claude Code 设置（模型、思考强度、权限…）', icon: 'spark', group: '设置', run: () => SettingsUI.open('claude') },
+    { name: '同步到 NAS', icon: 'server', group: '文件', run: () => NasUI.open() },
     { name: '操作与快捷键', icon: 'help', group: '帮助', run: () => $('#help-dialog').showModal() },
   ];
   if (state.canUseRemoteBrowser) actions.push({ name: '打开远程登录浏览器', icon: 'globe', group: '浏览器', run: () => showBrowserDialog() });

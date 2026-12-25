@@ -13,6 +13,8 @@ const results = [];
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 async function step(name, fn) {
+  // As in concurrency-regression.mjs: the server finds a terminal's Claude process through Linux /proc.
+  if (process.platform !== 'linux' && name.startsWith('S4') && name.includes('交接已启动终端时删除')) { results.push({ test: name, pass: true, skipped: true }); console.log('SKIP ', name, '— needs Linux /proc; run npm run test:linux'); return; }
   const started = Date.now();
   try { const detail = await fn(); results.push({ test: name, pass: true, ms: Date.now() - started, ...(detail ? { detail } : {}) }); console.log('PASS ', name); }
   catch (error) { results.push({ test: name, pass: false, ms: Date.now() - started, error: String(error.message).slice(0, 500) }); console.log('FAIL ', name, '\n    ', error.message); }

@@ -125,6 +125,7 @@ export function createFileOps({ root, resolvePath, limits = {} }) {
     try { await fsp.rename(item.full, target); }
     catch (error) {
       if (error.code !== 'EXDEV') throw error;
+      await fsp.access(path.dirname(item.full), fs.constants.W_OK);   // read-only (the inbox): fails here, before anything is copied
       await fsp.cp(item.full, target, { recursive: true, force: false, errorOnExist: true, verbatimSymlinks: true, preserveTimestamps: true });
       await fsp.rm(item.full, { recursive: true, force: true });
     }

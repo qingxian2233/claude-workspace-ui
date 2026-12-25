@@ -78,6 +78,7 @@ const SettingsUI = (() => {
     if (tab === 'about') { renderAbout(); if (!ui.settings) { const held = token(); loadSettings().then(() => { if (live(held) && ui.tab === 'about') renderAbout(); }); } }
     if (tab === 'config') { renderConfig(); loadConfig(); }
     if (tab === 'panels') renderPanels();
+    if (tab === 'nas') NasUI.renderSettings(panel('nas'), { heading, row });
   }
   const panel = name => q(`[data-settings-panel="${name}"]`);
   const heading = (title, note) => { const box = h('header', 'settings-heading'); box.append(h('h3', '', title)); if (note) box.append(h('p', '', note)); return box; };

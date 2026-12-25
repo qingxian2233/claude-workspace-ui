@@ -1,0 +1,50 @@
+# Added to compose.yaml by tests/docker-boundary.sh only. Own container names and image tags, so that the test can run
+# next to a deployment; a fake NAS; and a second host the firewall must block.
+services:
+  workspace:
+    image: "cw-boundary-test:local"
+    container_name: cw-boundary-test
+    build: { network: host }
+  workspace-2:
+    image: "cw-boundary-test:local"
+    container_name: cw-boundary-test-2
+    build: { network: host }
+  workspace-3:
+    image: "cw-boundary-test:local"
+    container_name: cw-boundary-test-3
+    build: { network: host }
+  gateway:
+    image: "cw-boundary-test-gateway:local"
+    container_name: cw-boundary-test-gateway
+    build: { network: host }
+  gateway-2:
+    image: "cw-boundary-test-gateway:local"
+    container_name: cw-boundary-test-gateway-2
+    build: { network: host }
+  gateway-3:
+    image: "cw-boundary-test-gateway:local"
+    container_name: cw-boundary-test-gateway-3
+    build: { network: host }
+  egress: { image: "cw-boundary-test-egress:local", container_name: cw-boundary-test-egress }   # never started
+  nas-sync:
+    image: "cw-boundary-test-nas-sync:local"
+    container_name: cw-boundary-test-nas-sync
+    build: { network: host }
+  nas-sync-webdav:
+    image: "cw-boundary-test-nas-sync:local"
+    container_name: cw-boundary-test-nas-webdav
+    build: { network: host }
+  fake-nas: &fake
+    image: cw-boundary-test-nas-sync:local
+    entrypoint: [node, /fixtures/fake-nas-container.mjs]
+    user: "1000:1000"
+    environment: { FAKE_USER: sync-user, FAKE_PASSWORD: boundary-test-password }
+    volumes: ["./tests/fixtures:/fixtures:ro", "./test-tls:/tls:ro"]
+    networks: { nas_uplink: { ipv4_address: 10.213.77.10 } }
+    init: true
+  fake-other:
+    <<: *fake
+    networks: { nas_uplink: { ipv4_address: 10.213.77.11 } }
+networks:
+  nas_uplink:
+    ipam: { config: [{ subnet: 10.213.77.0/24 }] }

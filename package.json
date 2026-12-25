@@ -8,15 +8,23 @@
   "scripts": {
     "start": "node preview/server.mjs",
     "preview": "node preview/server.mjs",
-    "check": "node --check public/app.js && node --check public/chat.js && node --check public/markdown.js && node --check public/export-job.js && node --check public/settings.js && node --check public/files.js && node --check public/turn-rail.js && node --check preview/mock.js && node --check preview/mock-chat.js && node --check preview/server.mjs && node --check backend/server.mjs && node --check backend/chat-bridge.mjs && node --check backend/claude-service.mjs && node --check backend/file-ops.mjs && node --check deploy/with-proxy.mjs && node --check deploy/proxy-relay.mjs && node --check deploy/gateway.mjs && node --check deploy/health.mjs && node --check deploy/workspace-health.mjs && node --check deploy/egress-relay.mjs && node --check tests/fixtures/fake-claude.mjs && node --check tests/e2e/harness.cjs && node --check tests/server-concurrency.cjs",
-    "test:unit": "node tests/settings-service.mjs && node tests/file-ops.mjs && node tests/bridge-lifecycle.mjs && node tests/concurrency-regression.mjs && python3 tests/wg-config.py",
+    "check": "node --check public/app.js && node --check public/chat.js && node --check public/markdown.js && node --check public/export-job.js && node --check public/settings.js && node --check public/files.js && node --check public/turn-rail.js && node --check preview/mock.js && node --check preview/mock-chat.js && node --check preview/server.mjs && node --check backend/server.mjs && node --check backend/chat-bridge.mjs && node --check backend/claude-service.mjs && node --check backend/file-ops.mjs && node --check deploy/with-proxy.mjs && node --check deploy/proxy-relay.mjs && node --check deploy/gateway.mjs && node --check deploy/health.mjs && node --check deploy/workspace-health.mjs && node --check deploy/egress-relay.mjs && node --check tests/fixtures/fake-claude.mjs && node --check tests/e2e/harness.cjs && node --check tests/server-concurrency.cjs && node --check public/nas.js && node --check backend/exchange-marks.mjs && node --check backend/held-files.mjs && node --check nas-sync/atomic.mjs && node --check nas-sync/config.mjs && node --check nas-sync/credentials.mjs && node --check nas-sync/errors.mjs && node --check nas-sync/exchange.mjs && node --check nas-sync/health.mjs && node --check nas-sync/server.mjs && node --check nas-sync/service.mjs && node --check nas-sync/tasks.mjs && node --check nas-sync/webdav.mjs && node --check nas-sync/folder-store.mjs && node --check nas-sync/webdav-store.mjs && node --check nas-sync/synced.mjs && node --check nas-sync/inbox.mjs && node --check tests/nas-folder.mjs && node --check tests/nas-inbox.mjs && node --check tests/nas-sync.mjs && node --check tests/compose-boundary.mjs && node --check tests/nas-integration.cjs && node --check tests/nas-page.cjs && node --check tests/fixtures/boundary-client.mjs && node --check tests/fixtures/fake-nas-container.mjs && node --check tests/fixtures/fake-webdav.mjs && node --check tests/fixtures/run-nas-sync.mjs && node --check client/claude-workspace.mjs && node --check client/local-server.mjs && node --check client/tunnel.mjs && node --check client/build.mjs && node --check tests/client.cjs && node --check tests/fixtures/fake-ssh.mjs && bash -n client/start-macos.command",
+    "test:unit": "node tests/settings-service.mjs && node tests/file-ops.mjs && node tests/bridge-lifecycle.mjs && node tests/concurrency-regression.mjs && python3 tests/wg-config.py && node tests/nas-sync.mjs && node tests/nas-folder.mjs && node tests/nas-inbox.mjs && node tests/compose-boundary.mjs && python3 tests/nas-config.py",
+    "test:nas": "CW_NODE_MODULES=\"$PWD/node_modules\" node tests/nas-integration.cjs",
+    "test:client": "CW_NODE_MODULES=\"$PWD/node_modules\" node tests/client.cjs",
+    "build:client": "node client/build.mjs",
+    "test:linux": "bash tests/run-linux.sh",
+    "test:docker": "bash tests/docker-boundary.sh",
     "test:server": "CW_NODE_MODULES=\"$PWD/node_modules\" node tests/server-concurrency.cjs"
   },
   "dependencies": {
     "node-pty": "1.1.0",
-    "ws": "8.22.0"
+    "ws": "8.23.4"
   },
   "allowScripts": {
     "node-pty@1.1.0": true
+  },
+  "devDependencies": {
+    "yaml": "2.9.1"
   }
 }

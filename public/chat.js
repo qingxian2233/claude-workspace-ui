@@ -286,13 +286,14 @@ const ChatUI = (() => {
     // Resume only from a snapshot this view actually finished loading (v1.6.0): if the link dropped between
     // `hello` and `synced` (a long transcript takes a moment to read), the server would otherwise skip the
     // history and the view stayed empty — “还没有消息” (seen on 2026-11-17).
-    const cursor = conv.epoch && conv.complete ? `&epoch=${encodeURIComponent(conv.epoch)}&after=${conv.cursor}` : '';
-    const ws = new WebSocket(`${protocol}//${location.host}/ws?chat=${encodeURIComponent(conv.id)}${cursor}`);
+    const params = new URLSearchParams({ chat: conv.id, historyBatches: '1' });
+    if (conv.epoch && conv.complete) { params.set('epoch', conv.epoch); params.set('after', String(conv.cursor)); }
+    const ws = new WebSocket(`${protocol}//${location.host}/ws?${params}`);
     conv.socket = ws;
     ws.addEventListener('message', event => {
       if (generation !== conv.gen) return;
       let data; try { data = JSON.parse(event.data); } catch { return; }
-      try { handleServer(conv, data); } catch (error) { console.error(error); }
+      try { handleServer(conv, data, ws); } catch (error) { console.error(error); }
     });
     ws.addEventListener('close', event => {
       if (generation !== conv.gen || !state.authenticated) return;
@@ -315,7 +316,7 @@ const ChatUI = (() => {
     if (conv.socket?.readyState !== WebSocket.OPEN || !conv.synced) return false;
     conv.socket.send(JSON.stringify(data)); return true;
   }
-  function handleServer(conv, data) {
+  function handleServer(conv, data, sourceSocket = conv.socket) {
     const visible = conv === V;
     switch (data.type) {
       case 'hello':
@@ -325,11 +326,24 @@ const ChatUI = (() => {
         break;
       case 'history':
         conv.epoch = data.epoch || conv.epoch;
-        withView(conv, () => {
-          if (data.truncated) conv.el.append(h('div', 'chat-notice', '较早的消息未显示，可在终端中查看完整记录。'));
-          for (const message of data.messages || []) handleSdk(message, true);
-          conv.turn = null;
-        });
+        try {
+          withView(conv, () => {
+            if (data.truncated) conv.el.append(h('div', 'chat-notice', '较早的消息未显示，可在终端中查看完整记录。'));
+            let renderFailures = 0;
+            for (const message of data.messages || []) {
+              try { handleSdk(message, true); }
+              catch (error) { renderFailures++; console.error('[chat] failed to render a history message', error); }
+            }
+            if (renderFailures) conv.el.append(h('div', 'chat-notice', `${renderFailures} 条历史消息无法显示。`));
+            if (!Number.isInteger(data.batchCount) || data.batchIndex >= data.batchCount - 1) conv.turn = null;
+          });
+        } finally {
+          if (Number.isInteger(data.batchIndex)) {
+            setTimeout(() => {
+              if (sourceSocket?.readyState === WebSocket.OPEN) sourceSocket.send(JSON.stringify({ type: 'history_ack', batchIndex: data.batchIndex }));
+            }, 0);
+          }
+        }
         break;
       case 'synced':
         conv.synced = true; conv.complete = true; conv.connecting = false; conv.cursor = Math.max(conv.cursor, data.cursor || 0); conv.loaded = true;

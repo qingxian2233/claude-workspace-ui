@@ -11,12 +11,20 @@ const repo = path.resolve(__dirname, '..', '..');
 const FAKE = path.join(repo, 'tests', 'fixtures', 'fake-claude.mjs');
 try { fs.chmodSync(FAKE, 0o755); } catch { /* read-only checkout: must already be executable */ }
 
+// These tests start real terminals. Without tmux only the terminal hand-over fails, with a misleading HTTP 500.
+function requireTmux() {
+  try { execFileSync('tmux', ['-V'], { stdio: 'ignore' }); }
+  catch { throw new Error('tmux is required for these tests: `brew install tmux` / `apt-get install tmux`, or run `npm run test:linux` (Docker).'); }
+}
 async function startStack({ port, env = {}, claudePath = FAKE, label = 'e2e' } = {}) {
+  requireTmux();
   const base = fs.mkdtempSync(path.join(os.tmpdir(), `cw-${label}-`));
   const dirs = Object.fromEntries(['app', 'workspace', 'home', 'state', 'run'].map(name => [name, path.join(base, name)]));
   for (const dir of Object.values(dirs)) fs.mkdirSync(dir, { recursive: true });
   const appBackend = path.join(dirs.app, 'backend'); fs.mkdirSync(appBackend);
-  for (const file of ['server.mjs', 'chat-bridge.mjs', 'claude-service.mjs', 'file-ops.mjs']) fs.copyFileSync(path.join(repo, 'backend', file), path.join(appBackend, file));
+  for (const file of ['server.mjs', 'chat-bridge.mjs', 'claude-service.mjs', 'file-ops.mjs', 'exchange-marks.mjs', 'held-files.mjs']) fs.copyFileSync(path.join(repo, 'backend', file), path.join(appBackend, file));
+  fs.mkdirSync(path.join(dirs.app, 'nas-sync'));   // as the Dockerfile does
+  for (const file of ['exchange.mjs', 'errors.mjs']) fs.copyFileSync(path.join(repo, 'nas-sync', file), path.join(dirs.app, 'nas-sync', file));
   const tmuxConf = path.join(repo, 'deploy', 'tmux.conf');
   fs.copyFileSync(tmuxConf, path.join(appBackend, 'tmux.conf'));
   fs.symlinkSync(path.join(repo, 'public'), path.join(dirs.app, 'public'));

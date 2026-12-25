@@ -13,6 +13,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { createChatBridge, ChatError, CHAT_PERMISSION_MODES } from './chat-bridge.mjs';
 import { createClaudeService } from './claude-service.mjs';
 import { createFileOps, TRASH_NAME } from './file-ops.mjs';
+import { createExchangeMarks } from './exchange-marks.mjs';
 
 const exec = promisify(execFile);
 const root = await fsp.realpath(process.env.WORKSPACE_DIR || '/workspace');
@@ -128,6 +129,9 @@ async function resolvePath(relative = '', create = false) {
   if (!within(real)) throw new ApiError(403, '无法访问项目目录以外的链接。');
   return real;
 }
+// “有待同步文件” marks for the NAS sync window. Only a note: this process has no NAS access and no NAS credentials.
+const exchangeMarks = await createExchangeMarks({ root, stateDir, onChange: () => pushStatus({ type: 'exchange-marks' }),
+  describe: id => sessions.find(item => item.id === id)?.name });
 const statusClients = new Set();
 function pushStatus(frame) {
   const text = JSON.stringify(frame);
@@ -148,7 +152,7 @@ const chat = createChatBridge({ root, resolvePath, claudePath, configDir: claude
     return Boolean(terminal && await paneAlive(terminal.tmux));
   },
   onPersist: () => { saveSessions().catch(() => {}); },
-  onStatus: (id, status) => pushStatus({ type: 'status', id, status }) });
+  onStatus: (id, status) => { pushStatus({ type: 'status', id, status }); exchangeMarks.observe(id, status); } });
 const listChanged = () => pushStatus({ type: 'sessions-changed' });
 // Plan usage and Claude Code settings, read through Claude Code itself (see claude-service.mjs).
 // The project whose effective settings are shown: a workspace folder, checked by resolvePath (no host paths).
@@ -307,7 +311,11 @@ const server = http.createServer(async (req, res) => {
       if (req.headers['x-workspace-request'] !== '1') throw new ApiError(403, '请求验证失败。');
     }
     if (url.pathname === '/health' && method === 'GET') return json(res, 200, { ok: true });
-    if (url.pathname === '/api/auth' && method === 'GET') return json(res, 200, { authenticated: authorized(req), ...(authorized(req) ? { account: accountName } : {}) });
+    if (url.pathname === '/api/auth' && method === 'GET') {
+      if (!authorized(req)) return json(res, 200, { authenticated: false });
+      // conversationRunning: the gateway accepts no new sync meanwhile, since files may be half written.
+      return json(res, 200, { authenticated: true, account: accountName, conversationRunning: sessions.some(item => item.kind === 'chat' && chat.status(item).activity !== 'idle') });
+    }
     if (url.pathname === '/api/login' && method === 'POST') {
       const address = req.socket.remoteAddress || 'unix';
       const now = Date.now();
@@ -478,6 +486,11 @@ const server = http.createServer(async (req, res) => {
       }
       const fileAction = /^\/api\/files\/(copy|move|rename|trash)$/.exec(url.pathname);
       if (fileAction && method === 'POST') return json(res, 200, await fileOps[fileAction[1]](await bodyJSON(req)));
+      if (url.pathname === '/api/exchange/marks' && method === 'GET') return json(res, 200, exchangeMarks.list());
+      if (url.pathname === '/api/exchange/marks/dismiss' && method === 'POST') return json(res, 200, await exchangeMarks.dismiss((await bodyJSON(req)).sessionId));
+      if (url.pathname === '/api/exchange/clean' && method === 'POST') return json(res, 200, await exchangeMarks.clean((await bodyJSON(req)).files));
+      if (url.pathname === '/api/exchange/held' && method === 'GET') return json(res, 200, await exchangeMarks.held());
+      if (url.pathname === '/api/exchange/held/restore' && method === 'POST') return json(res, 200, await exchangeMarks.restore((await bodyJSON(req)).ids));
       if (url.pathname === '/api/trash' && method === 'GET') return json(res, 200, await fileOps.listTrash());
       if (url.pathname === '/api/trash/restore' && method === 'POST') return json(res, 200, await fileOps.restore(await bodyJSON(req)));
       if (url.pathname === '/api/trash/purge' && method === 'POST') return json(res, 200, await fileOps.purge(await bodyJSON(req)));
@@ -499,7 +512,8 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': mime[path.extname(filename)] || 'application/octet-stream', 'Content-Length': stat.size });
     if (method === 'HEAD') return res.end();
     fs.createReadStream(filename).pipe(res);
-  } catch (error) {
+  } catch (caught) {
+    const error = caught.code === 'EROFS' ? new ApiError(403, '这个位置是只读的。inbox 里的资料可以复制到别处再修改；要移除，请用“NAS 同步”窗口里的“从 NAS 取”。') : caught;
     if (!res.headersSent) json(res, error.status || (error.code === 'ENOENT' ? 404 : 500), { error: error.status ? error.message : '操作失败，请检查终端或服务日志。' });
     else res.destroy();
     if (!error.status && error.code !== 'ENOENT') console.error('Request failed:', error.code || error.name);
@@ -597,6 +611,7 @@ server.listen(socketPath, async () => {
   console.log('Claude Workspace ready on private Unix socket; access key stored in the private user volume.');
 });
 async function shutdown() {
+  exchangeMarks.close();   // turns cut off by a restart are not finished turns
   setTimeout(() => process.exit(0), 12000).unref();
   for (const clients of connections.values()) for (const ws of clients) ws.close(1001, 'Server restarting');
   for (const ws of statusClients) ws.close(1001, 'Server restarting');

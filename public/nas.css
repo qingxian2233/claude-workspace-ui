@@ -1,0 +1,45 @@
+/* NAS sync: button in the files sidebar, sync window, settings page. */
+.nas-button{position:relative}
+.nas-badge{position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.nas-dialog{width:min(620px,calc(100vw - 28px))}
+.nas-dialog .nas-note{margin:8px 0 12px;font-size:13px}
+.nas-marks{display:flex;flex-direction:column;gap:6px}
+.nas-mark{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--accent-ring);border-radius:10px;background:var(--accent-soft);font-size:13px}
+.nas-mark span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nas-mark .text-button{margin:0;padding:2px 4px;flex-shrink:0}
+.nas-list-heading{display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px;font-size:13px;color:var(--muted)}
+.nas-list-heading label{display:flex;align-items:center;gap:8px;margin:0}
+.nas-list-heading .text-button{margin:0}
+.nas-files{max-height:min(320px,42vh);overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.nas-file{display:flex;align-items:center;gap:10px;padding:8px 2px;margin:0;font-size:13.5px;border-top:1px solid var(--line)}
+.nas-file:first-child{border-top:0}
+.nas-file input,.nas-list-heading input,.nas-after input{width:auto;height:auto;margin:0;flex-shrink:0}
+.nas-file-name{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--text)}
+.nas-file small{color:var(--faint);flex-shrink:0;max-width:50%}
+.nas-file.rejected .nas-file-name{color:var(--faint)}
+.nas-held{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.nas-held summary{cursor:pointer}
+.nas-held.attention summary{color:var(--danger)}
+.nas-held p{margin:6px 0}
+.nas-held-list{max-height:180px;overflow:auto}
+.nas-held .nas-file .text-button{margin:0;padding:2px 4px;flex-shrink:0}
+.nas-after{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;color:var(--muted)}
+.nas-actions{align-items:center}
+.nas-actions .primary{flex-shrink:0;white-space:nowrap}
+.nas-selected{margin-right:auto;font-size:13px;color:var(--muted)}
+.nas-task{padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;font-size:13.5px}
+.nas-task-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.nas-task-top .secondary{flex-shrink:0}
+.nas-task progress{width:100%;height:8px;accent-color:var(--accent)}
+.nas-task small{color:var(--faint)}
+.nas-errors{list-style:none;margin:8px 0 0;padding:0;max-height:140px;overflow:auto;font-size:12.5px;color:var(--text-2)}
+.nas-errors li{padding:3px 0;overflow-wrap:anywhere}
+.nas-errors strong{font-weight:550;color:var(--danger)}
+.nas-form-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.nas-target{font:12.5px/1.6 var(--mono);overflow-wrap:anywhere;text-align:right;max-width:60%}
+.nas-result{margin:12px 0 0;font-size:13px}
+.nas-tabs{display:flex;gap:4px;margin:10px 0 4px;padding:3px;border:1px solid var(--line);border-radius:10px}
+.nas-tabs button{flex:1;padding:6px 10px;border:0;border-radius:7px;background:none;color:var(--muted);font-size:13px;cursor:pointer}
+.nas-tabs button[aria-selected=true]{background:var(--accent-soft);color:var(--text)}
+.nas-filter{width:100%;margin:0 0 4px}
+.nas-held p .text-button{margin:0 0 0 8px;padding:0}
